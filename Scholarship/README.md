@@ -1,100 +1,100 @@
 # Pathways to Scholarships
 
-ICS 325 Final Project (Fall 2026). This web app helps parents and students find scholarships by **state, grade level, and field of study**. It batch-imports the Data Science class's scholarship files, cleans and de-duplicates them, and lets administrators curate the merged dataset.
+**Helping families find scholarships they actually qualify for.**
 
-**Current iteration:** 4 (Admin CRUD). Login and roles arrive in Iteration 7. Until then every page runs in **development mode with no login**, so run it locally or behind HTTP Basic Auth only.
+Scholarship information is scattered across dozens of aggregator sites, foundations, state agencies and local organizations, so families rarely know what exists, who is eligible or when applications are due. Pathways to Scholarships collects that information into one searchable, nationwide dataset that families can filter by **state, grade level (6–12) and field of study**.
 
-Stack: PHP 8.x (vanilla), MySQL 8 / MariaDB 10.4+, PDO prepared statements, Bootstrap 5, jQuery, and DataTables (all from CDN). There are no build tools.
+The data comes from our partner Data Science class. Its students research scholarships for assigned states and national themes and submit them as spreadsheets. This application batch-imports those files, cleans and de-duplicates them, lets administrators review and correct every record, and exports the merged dataset back to the Data Science class for analysis.
 
----
-
-## Install (about 15 minutes)
-
-### 1. Get the code
-```bash
-git clone <repo-url> Scholarship-platform
-```
-**Recommended:** point the web server's document root (or a VirtualHost) at `Scholarship-platform/public/`.
-
-**On XAMPP:** put the folder in `htdocs/` and browse to `http://localhost/Scholarship-platform/`. The root `.htaccess` sends requests to `public/` and blocks `includes/`, `database/`, `tests/` and `storage/`. This needs `mod_rewrite`, which XAMPP enables by default.
-
-### 2. Create the database
-In a terminal, or by pasting each file into phpMyAdmin's SQL tab, **in this order**:
-```bash
-mysql -u root -p < database/schema_v2.sql
-mysql -u root -p < database/seed_reference_data.sql
-mysql -u root -p < database/seed_sample_scholarships.sql
-```
-This creates the `scholarships` database (utf8mb4) with all 21 tables, the reference data (50 states + National, grades 6–12, categories, fields of study, provider types, 29 national themes, 5 roles), a placeholder development user (`dev@example.com`, user_id 1) and 10 sample scholarships.
-
-> **Already have the old v1 database?** Back it up, then run `database/migrate_v1_to_v2.sql`. It is safe to run more than once, and it works whether or not the old script created all its tables. A clean reinstall is simpler if your data can be re-imported.
-
-### 3. Configure
-```bash
-cp includes/config.example.php includes/config.php
-```
-Edit `includes/config.php` with your database user and password. `includes/config.php` is in `.gitignore`. **Never commit it.**
-
-| Key | Meaning |
-|---|---|
-| `dev_mode` | `true` until Iteration 7. Shows the banner and attributes actions to `dev_user_id`. |
-| `dev_user_id` | `1` = the seeded dev user. Must be a real `users.user_id`. |
-
-### 4. PHP extensions
-`pdo_mysql`, `mbstring`, `zip` (for .xlsx imports) and `simplexml`. All of these are on by default in XAMPP.
-
-### 5. Check it works
-1. Open the home page. You should see the yellow **Development mode** banner.
-2. Go to **Admin → Import Files** and upload `tests/Mohamed_Ubah.csv`. Review the report and click **Commit**.
-3. Go to **Admin → Manage Scholarships**. The 20 imported scholarships appear, filterable by student "Ubah Mohamed".
-4. Go to **Admin → Audit Log**. You should see `import` and `commit` entries.
-
-CLI checks (run from the project root; they need `includes/config.php`):
-```bash
-php tests/test_iteration4_fixes.php
-php tests/test_import.php
-php tests/test_validation_cases.php
-```
+> ICS 325 Web Application Development · Metropolitan State University · Fall 2026
 
 ---
 
-## Folder structure
-```
-public/            Web root: every page a browser can open
-  assets/          site.css, site.js
-includes/          Shared PHP (not web-accessible)
-  app.php          One include per page: session, DB, auth stubs, helpers
-  config_loader.php, db.php, auth.php, security.php
-  admin_helpers.php, scholarship_form.php
-  import_upload.php, import_pipeline.php
-  header.php, nav.php, footer.php, dev_banner.php, flash.php
-src/import/        Import cleaning/validation library (no DB access)
-database/          schema_v2.sql, migrate_v1_to_v2.sql, seed files
-storage/imports/   Temporary upload storage (files deleted after parsing)
-tests/             CLI tests and sample/edge-case data files
-docs/              ERD, wireframes, user stories, cleaning rules, change log
-```
+## Features
 
-## Pages
-| Page | Requirement | Purpose |
+### For families
+- **Scholarship search** by state (including national scholarships), grade level and field of study
+- Award amount, deadline, eligibility and requirements shown on every listing
+- A link to the **official provider page** on every scholarship, so details can be confirmed at the source
+- About, FAQ and Contact pages
+
+### For administrators
+- **Batch import** of `.csv` and `.xlsx` files from the Data Science class
+  - Automatic cleaning: trims stray spaces, converts full state names to 2-letter codes, parses `$1,000`-style amounts, reads Excel dates, expands grade ranges such as "9–12"
+  - Classifies each scholarship as national or state/local from its residency rules
+  - **Duplicate detection** by official URL within a file, across files, and against the live data
+  - A validation report marks every row as *Ready*, *Warning*, *Duplicate* or *Error*, with the reason
+  - Rows are reviewed in a staging area before they go live, and a whole batch can be rolled back
+- **Scholarship management:** a sortable, filterable list; create, edit, archive and restore; bulk actions; and "mark as verified"
+- **Provider management:** edit, merge duplicate spellings, and get suggestions for likely duplicates
+- **Audit log** of every import, edit, archive, verification and merge
+
+### Planned
+Student and parent accounts, personalized matches, saved scholarships with deadline tracking, data-quality dashboards, charts, and CSV export back to the Data Science class.
+
+---
+
+## Project status
+
+| Iteration | Focus | Status |
 |---|---|---|
-| `index.php`, `scholarships.php` | FR-PUB-01, FR-SRCH (start) | Quick search and results |
-| `about.php`, `faq.php`, `contact.php` | FR-PUB-02 | Public info; contact form saves to DB |
-| `import.php` | FR-IMP-02 | Upload .csv/.xlsx (≤10 files, ≤5 MB each) |
-| `import_validation.php` | FR-IMP-07/08 | Per-row Ready/Warning/Duplicate/Error report; set national theme; commit or discard |
-| `import_history.php` | FR-IMP-09/10 | Batches with contributor and counts; commit and rollback |
-| `download_template.php` | FR-IMP-01 | Official 29-column CSV template |
-| `admin_scholarships.php` | FR-ADM-05 | DataTables list; filters; bulk verify/archive/restore/set theme |
-| `scholarship_edit.php` | FR-ADM-01/02/03 | Create/view/edit; archive/restore; mark verified; change history |
-| `admin_providers.php` | FR-ADM-04 | Create, edit, delete unused, merge, likely-duplicate finder |
-| `admin_audit_log.php` | FR-SA-05 | Filterable audit log |
+| 1 | Requirements, wireframes, ERD | Complete |
+| 2 | Database and site skeleton | Complete |
+| 3 | Batch import pipeline | Complete |
+| 4 | Admin scholarship management | Complete |
+| 5 | Scholarship search | Next |
+| 6 | Data quality, export, dashboards | Planned |
+| 7 | Login and role-based access | Planned |
+| 8 | Student and parent features | Planned |
+| 9 | Security, accessibility, polish | Planned |
+| 10 | Final data load and deployment | Planned |
 
-## Security notes
-- Every query uses PDO prepared statements. Table and column names in dynamic SQL come from code constants only.
-- All output goes through `e()` (`htmlspecialchars`).
-- Every POST form carries a CSRF token, checked with `verify_csrf()`.
-- Database errors are logged with `error_log()` and never shown to users (`user_error_message()`).
-- Uploads: extension + magic-byte check, 5 MB limit, random file name, stored outside `public/`, deleted after parsing.
-- Every admin page calls `require_role()`. It is a stub until Iteration 7, so **do not deploy publicly before Iteration 7** without HTTP Basic Auth.
+> **Development mode:** login and role checks arrive in Iteration 7. Until then, admin pages are open and the app should only run locally.
 
-See `docs/iteration4_changes.md` for everything changed in Iteration 4, mapped to requirement IDs.
+---
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Front end | HTML5, CSS3, Bootstrap 5, jQuery, DataTables |
+| Back end | PHP 8 (no framework) |
+| Database | MySQL 8 / MariaDB, accessed through PDO prepared statements |
+| Local development | XAMPP |
+
+Security practices used throughout: prepared statements for every query, escaped output, CSRF tokens on every form, upload type and size checks, and credentials kept out of the repository.
+
+---
+
+## Getting started
+
+Setup takes about 15 minutes with XAMPP. See **[docs/INSTALL.md](docs/INSTALL.md)** for step-by-step instructions and troubleshooting.
+
+---
+
+## Repository layout
+
+```
+public/      Pages served to the browser
+includes/    Shared PHP: database connection, security helpers, layout, import pipeline
+src/         Import cleaning and validation library
+database/    Schema and seed scripts
+tests/       Automated checks and sample data files
+docs/        Install guide, ERD, wireframes, user stories, change log
+```
+
+---
+
+## Team
+
+| Name | GitHub |
+|---|---|
+| Abdurahman Jigre | [@abduramanjigre](https://github.com/abduramanjigre) |
+| Hassan Hussein | [@Hassanh22](https://github.com/Hassanh22) |
+| Ubah Mohamed | [@Um-sys](https://github.com/Um-sys) |
+
+## Documentation
+- [Install guide](docs/INSTALL.md)
+- [Iteration 4 change log](docs/iteration4_changes.md)
+- [Field inventory](docs/field_inventory.md) · [Cleaning rules](docs/ubah_cleaning_rules.md)
+- [ERD](docs/erd.png) · [Wireframes](docs/fp1_wireframes.pdf)
