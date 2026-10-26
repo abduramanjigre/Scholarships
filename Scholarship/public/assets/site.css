@@ -1,0 +1,83 @@
+:root {
+    --pts-primary: #174a7e;
+    --pts-primary-dark: #10365d;
+    --pts-primary-light: #eaf2f9;
+    --pts-accent: #2f6fa8;
+    --pts-bg: #f3f6fa;
+    --pts-surface: #ffffff;
+    --pts-text: #263445;
+    --pts-muted: #667788;
+    --pts-border: #d9e2ec;
+    --pts-success: #26734d;
+}
+
+html { min-height: 100%; }
+body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    font-family: Arial, Helvetica, sans-serif;
+    background: var(--pts-bg);
+    color: var(--pts-text);
+    line-height: 1.6;
+}
+main { flex: 1; }
+a { color: var(--pts-primary); }
+a:hover { color: var(--pts-primary-dark); }
+
+.site-navbar { background: var(--pts-primary-dark); }
+.site-navbar .navbar-brand { font-weight: 700; letter-spacing: .01em; }
+.site-navbar .nav-link { color: rgba(255,255,255,.82); border-radius: .4rem; padding-left: .75rem !important; padding-right: .75rem !important; }
+.site-navbar .nav-link:hover, .site-navbar .nav-link.active { color: #fff; background: rgba(255,255,255,.10); }
+
+.hero {
+    background: linear-gradient(135deg, var(--pts-primary-dark), var(--pts-primary));
+    color: #fff;
+    padding: 4.5rem 0;
+}
+.hero .lead { color: rgba(255,255,255,.88); max-width: 720px; margin-inline: auto; }
+.page-hero { background: var(--pts-primary-light); border-bottom: 1px solid var(--pts-border); padding: 2.5rem 0; }
+.page-hero h1, h1, h2, h3 { color: var(--pts-primary-dark); }
+.hero h1 { color: #fff; }
+
+.section-title { color: var(--pts-primary-dark); font-weight: 700; }
+.content-card, .scholarship-card, .search-panel, .faq-item {
+    background: var(--pts-surface);
+    border: 1px solid var(--pts-border);
+    border-radius: .85rem;
+    box-shadow: 0 .2rem .75rem rgba(16,54,93,.06);
+}
+.content-card, .search-panel { padding: 1.5rem; }
+.scholarship-card { height: 100%; transition: transform .15s ease, box-shadow .15s ease; }
+.scholarship-card:hover { transform: translateY(-2px); box-shadow: 0 .45rem 1rem rgba(16,54,93,.10); }
+
+.btn-primary { --bs-btn-bg: var(--pts-primary); --bs-btn-border-color: var(--pts-primary); --bs-btn-hover-bg: var(--pts-primary-dark); --bs-btn-hover-border-color: var(--pts-primary-dark); --bs-btn-active-bg: var(--pts-primary-dark); --bs-btn-active-border-color: var(--pts-primary-dark); }
+.btn-outline-primary { --bs-btn-color: var(--pts-primary); --bs-btn-border-color: var(--pts-primary); --bs-btn-hover-bg: var(--pts-primary); --bs-btn-hover-border-color: var(--pts-primary); }
+.form-control:focus, .form-select:focus { border-color: var(--pts-accent); box-shadow: 0 0 0 .25rem rgba(23,74,126,.15); }
+
+.step-number { width: 2.5rem; height: 2.5rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--pts-primary); color: #fff; font-weight: 700; margin-bottom: .8rem; }
+.badge-soft { display: inline-block; background: var(--pts-primary-light); color: var(--pts-primary-dark); border: 1px solid #cbdceb; border-radius: 999px; padding: .25rem .65rem; font-size: .85rem; }
+
+.accordion-button { color: var(--pts-primary-dark); font-weight: 700; }
+.accordion-button:not(.collapsed) { color: var(--pts-primary-dark); background: var(--pts-primary-light); box-shadow: none; }
+.accordion-button:focus { border-color: var(--pts-accent); box-shadow: 0 0 0 .25rem rgba(23,74,126,.15); }
+
+.site-footer { background: var(--pts-primary-dark); color: #fff; }
+.site-footer a { color: #fff; }
+.text-muted { color: var(--pts-muted) !important; }
+
+@media (max-width: 767.98px) {
+    .hero { padding: 3rem 0; }
+    .content-card, .search-panel { padding: 1.15rem; }
+}
+
+/* ---- Iteration 4 admin pages ---- */
+.site-navbar .dropdown-menu .dropdown-item.active { background: var(--pts-primary); }
+.checkbox-group { border: 1px solid transparent; border-radius: .5rem; padding: .25rem; }
+.checkbox-group.is-invalid { border-color: var(--bs-danger); }
+.group-error:empty { display: none !important; }
+.status-filter { border: 1px solid var(--pts-border); background: var(--pts-surface); }
+.status-filter[aria-pressed="true"] { border-color: var(--pts-primary); box-shadow: 0 0 0 .2rem rgba(23,74,126,.2); }
+table.dataTable td, table.dataTable th { vertical-align: middle; }
+dl dt { font-weight: 600; }
+dl dd { margin-bottom: .5rem; }
