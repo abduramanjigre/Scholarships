@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/scholarship_search.php';
+require_once __DIR__ .'/../includes/search_logger.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -142,6 +143,7 @@ try {
         $sort,
         $page
     );
+    log_anonymous_search($pdo, $stateId, $gradeId, $fieldId);
 
     echo json_encode(
          $scholarships,
