@@ -10,6 +10,7 @@ $adminPages = [
 ];
 $publicPages = [
     'index.php' => 'Home',
+    'search.php' => 'Search Scholarships',
     'scholarships.php' => 'Scholarships',
     'about.php' => 'About',
     'faq.php' => 'FAQ',
