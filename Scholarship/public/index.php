@@ -20,7 +20,7 @@ require __DIR__ . '/../includes/dev_banner.php';
     <section class="container py-5">
         <div class="search-panel mx-auto" style="max-width: 1050px;">
             <h2 class="section-title text-center mb-4">Find Scholarships</h2>
-            <form action="scholarships.php" method="get">
+            <form action="search.php" method="get">
                 <div class="row g-3">
                     <div class="col-md-4">
                         <label for="state" class="form-label">State</label>
