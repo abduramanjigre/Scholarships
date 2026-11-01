@@ -19,6 +19,9 @@ $useDataTables = $useDataTables ?? false;
     <link href="https://cdn.datatables.net/2.1.8/css/dataTables.bootstrap5.min.css" rel="stylesheet">
     <?php endif; ?>
     <link href="assets/site.css" rel="stylesheet">
+    <?php if (!empty($pageStylesheet)): ?>
+    <link href="<?= e($pageStylesheet) ?>" rel="stylesheet">
+    <?php endif; ?>
 </head>
 <body>
 <a class="visually-hidden-focusable position-absolute top-0 start-0 p-2 bg-white" href="#main-content">Skip to main content</a>
