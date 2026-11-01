@@ -21,6 +21,9 @@ $pageScript = $pageScript ?? '';
 <script src="https://cdn.datatables.net/2.1.8/js/dataTables.bootstrap5.min.js"></script>
 <?php endif; ?>
 <script src="assets/site.js"></script>
+<?php if (!empty($pageScriptFile)): ?>
+<script src="<?= e($pageScriptFile) ?>"></script>
+<?php endif; ?>
 <?php if ($pageScript !== ''): ?>
 <script>
 <?= $pageScript ?>
