@@ -7,6 +7,7 @@ $adminPages = [
     'import.php' => 'Import Files',
     'import_history.php' => 'Import History',
     'admin_audit_log.php' => 'Audit Log',
+    'admin_data_quality.php' => 'Data Quality',
 ];
 $publicPages = [
     'index.php' => 'Home',
