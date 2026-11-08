@@ -84,6 +84,13 @@ $students = $pdo->query('SELECT DISTINCT contributing_student FROM scholarships 
 $batchList = $pdo->query("SELECT import_batch_id, file_name FROM import_batches WHERE status = 'Committed' ORDER BY import_batch_id DESC")->fetchAll();
 
 $returnQuery = http_build_query(array_filter($_GET, static fn($v) => $v !== '' && $v !== null));
+
+$exportQuery = $_GET;
+if (!isset($exportQuery['status'])) {
+    $exportQuery['status'] = 'Active';
+}
+$exportQuery = http_build_query(array_filter($exportQuery, static fn($v) => $v !== '' && $v !== null));
+
 $useDataTables = true;
 
 require __DIR__ . '/../includes/header.php';
@@ -93,7 +100,11 @@ require __DIR__ . '/../includes/dev_banner.php';
 <main id="main-content" class="container-fluid px-lg-5 py-5">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <h1 class="mb-0">Manage Scholarships</h1>
-        <a class="btn btn-primary" href="scholarship_edit.php">+ Add scholarship</a>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-success" href="export_scholarships.php?<?= e($exportQuery) ?>">Export filtered CSV</a>
+            <a class="btn btn-outline-success" href="export_scholarships.php?status=All">Export all CSV</a>
+            <a class="btn btn-primary" href="scholarship_edit.php">+ Add scholarship</a>
+        </div>
     </div>
     <?php require __DIR__ . '/../includes/flash.php'; ?>
 

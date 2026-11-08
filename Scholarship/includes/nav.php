@@ -1,7 +1,8 @@
 <?php
 $currentPage = basename($_SERVER['SCRIPT_NAME'] ?? '');
-$adminPages = [
+$adminPages =$adminPages = [
     'admin_scholarships.php' => 'Manage Scholarships',
+    'admin_coverage_report.php' => 'Coverage Reports',
     'scholarship_edit.php' => 'Add Scholarship',
     'admin_providers.php' => 'Providers',
     'import.php' => 'Import Files',
