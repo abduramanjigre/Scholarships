@@ -1,6 +1,7 @@
 <?php
 $currentPage = basename($_SERVER['SCRIPT_NAME'] ?? '');
 $adminPages =$adminPages = [
+    'admin_dashboard.php' => 'Dashboard',
     'admin_scholarships.php' => 'Manage Scholarships',
     'admin_coverage_report.php' => 'Coverage Reports',
     'scholarship_edit.php' => 'Add Scholarship',
@@ -14,6 +15,7 @@ $publicPages = [
     'index.php' => 'Home',
     'search.php' => 'Search Scholarships',
     'scholarships.php' => 'Scholarships',
+    'scholarship_facts.php' => 'Scholarship Facts',
     'about.php' => 'About',
     'faq.php' => 'FAQ',
     'contact.php' => 'Contact',
