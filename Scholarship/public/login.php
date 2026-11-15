@@ -55,7 +55,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['user_id'] = (int) $user['user_id'];
                 $_SESSION['last_activity'] = time();
 
-                header('Location: index.php');
+                header('Location: ' . match (current_user_role()) {
+                    'Super-admin' => 'super_admin_dashboard.php',
+                    'Administrator' => 'admin_dashboard.php',
+                    default => 'index.php',
+                });
                 exit;
             }
         } catch (Throwable $error) {
