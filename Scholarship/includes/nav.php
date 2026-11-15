@@ -30,7 +30,7 @@ $publicPages = [
 ];
 $inAdmin = isset($adminPages[$currentPage]) || $currentPage === 'import_validation.php';
 ?>
-<nav class="navbar navbar-expand-xxl navbar-dark site-navbar" aria-label="Main navigation">
+<nav class="navbar navbar-expand-lg navbar-dark site-navbar" aria-label="Main navigation">
     <div class="container">
         <a class="navbar-brand" href="index.php">Pathways to Scholarships</a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar"
