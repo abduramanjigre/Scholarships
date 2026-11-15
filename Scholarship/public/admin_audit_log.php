@@ -3,8 +3,8 @@
  * Audit log viewer (FR-SA-05). Filter by action, table, record, user and date.
  * Iteration 7: restrict to Super-admin only.
  */
-require_once __DIR__ . '/../includes/app.php';
-require_role(['Super-admin', 'Administrator']);
+require_once __DIR__ . '/../includes/super_admin.php';
+sa_gate($pdo);
 
 $pageTitle = 'Audit Log';
 $perPage = 50;
