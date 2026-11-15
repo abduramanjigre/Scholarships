@@ -10,9 +10,9 @@ return [
     'db_user' => 'root',
     'db_pass' => '',
 
-    // Development mode shows the banner and attributes actions to dev_user_id.
-    // Turned off in Iteration 7 when real login replaces the stubs.
-    'dev_mode' => true,
+    // Development mode controls diagnostic database error detail only.
+    // Keep disabled in Iteration 7.
+    'dev_mode' => false,
 
     // user_id of the seeded placeholder user (dev@example.com). 1 on a fresh install.
     'dev_user_id' => 1,
