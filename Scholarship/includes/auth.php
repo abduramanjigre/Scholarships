@@ -1,31 +1,47 @@
 <?php
-/**
- * Authentication stubs (open-first plan, rules 2 and 3).
- * Iteration 7 replaces the bodies of these two functions with real
- * session-based login and role checks; every admin page already calls them.
- */
-require_once __DIR__ . '/config_loader.php';
+/** Shared session-based authentication and role enforcement. */
+require_once __DIR__ . '/security.php';
+require_once __DIR__ . '/db.php';
 
-/**
- * Returns the acting user's ID. Until Iteration 7 this is the placeholder
- * development user from config.php (dev_user_id).
- */
-function current_user_id(): ?int
+function current_user(): ?array
 {
-    if (!is_dev_mode()) {
+    $id = (int) ($_SESSION['user_id'] ?? 0);
+    if ($id <= 0) return null;
+    if (time() - (int) ($_SESSION['last_activity'] ?? 0) >= 1800) {
+        $_SESSION = [];
         return null;
     }
-
-    $id = filter_var(app_config()['dev_user_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-
-    return $id === false ? null : $id;
+    $stmt = db()->prepare("SELECT u.user_id, u.first_name, u.last_name, u.email, r.role_name FROM users u JOIN roles r USING (role_id) WHERE u.user_id = ? AND u.status = 'Active'");
+    $stmt->execute([$id]);
+    $user = $stmt->fetch();
+    if (!$user) {
+        $_SESSION = [];
+        return null;
+    }
+    $_SESSION['last_activity'] = time();
+    return $user;
 }
 
-/**
- * Stub: allows every request during development.
- * Iteration 7: check $_SESSION role and respond 403 / redirect to login.
- */
+function current_user_id(): ?int
+{
+    $user = current_user();
+    return $user ? (int) $user['user_id'] : null;
+}
+
+function current_user_role(): string
+{
+    return current_user()['role_name'] ?? 'Visitor';
+}
+
 function require_role(array $roles): void
 {
-    return;
+    $user = current_user();
+    if (!$user && !in_array('Visitor', $roles, true)) {
+        header('Location: login.php');
+        exit;
+    }
+    if (!in_array($user['role_name'] ?? 'Visitor', $roles, true)) {
+        http_response_code(403);
+        exit('Forbidden: you do not have permission to access this page.');
+    }
 }
