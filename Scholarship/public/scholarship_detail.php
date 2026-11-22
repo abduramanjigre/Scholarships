@@ -80,6 +80,8 @@ require __DIR__ . '/../includes/dev_banner.php';
 
 <main id="main-content" class="container py-5">
 
+<main id="main-content" class="container py-5">
+
 <?php if (!$scholarship): ?>
 
     <div class="alert alert-warning">
@@ -99,11 +101,35 @@ require __DIR__ . '/../includes/dev_banner.php';
     $safeUrl = in_array($scheme, ['http', 'https'], true)
         ? $scholarship['official_url']
         : null;
+
+    // Load children belonging only to the logged-in parent.
+    $parentChildren = [];
+    $isParent = current_user_role() === 'Parent';
+
+    if ($isParent) {
+        $parentId = current_user_id();
+
+        $stmt = $pdo->prepare("
+            SELECT profile_id, student_name
+            FROM student_profiles
+            WHERE owner_user_id = ?
+            ORDER BY student_name ASC
+        ");
+
+        $stmt->execute([$parentId]);
+        $parentChildren = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
     ?>
 
     <div class="mb-4">
         <a href="scholarships.php">&larr; Back to Scholarships</a>
     </div>
+
+    <?php if (($_GET['saved'] ?? '') === '1'): ?>
+        <div class="alert alert-success">
+            Scholarship saved to the child's profile successfully!
+        </div>
+    <?php endif; ?>
 
     <article class="card shadow-sm">
         <div class="card-body p-4">
@@ -277,6 +303,64 @@ require __DIR__ . '/../includes/dev_banner.php';
                 <p class="text-muted">
                     The official website link is unavailable.
                 </p>
+            <?php endif; ?>
+
+            <?php if ($isParent): ?>
+
+                <hr class="my-4">
+
+                <h2 class="h4">Save Scholarship for a Child</h2>
+
+                <?php if (!empty($parentChildren)): ?>
+
+                    <form action="save_child_scholarship.php" method="POST">
+
+                        <?= csrf_field() ?>
+
+                        <input
+                            type="hidden"
+                            name="scholarship_id"
+                            value="<?= (int) $scholarship['scholarship_id'] ?>"
+                        >
+
+                        <div class="mb-3">
+                            <label for="profile_id" class="form-label">
+                                Select a Child
+                            </label>
+
+                            <select
+                                name="profile_id"
+                                id="profile_id"
+                                class="form-select"
+                                required
+                            >
+                                <option value="">Choose a child</option>
+
+                                <?php foreach ($parentChildren as $child): ?>
+                                    <option value="<?= (int) $child['profile_id'] ?>">
+                                        <?= e($child['student_name'] ?: 'Unnamed Child') ?>
+                                    </option>
+                                <?php endforeach; ?>
+
+                            </select>
+                        </div>
+
+                        <button type="submit" class="btn btn-success">
+                            Save Scholarship
+                        </button>
+
+                    </form>
+
+                <?php else: ?>
+
+                    <p>You have not added any children yet.</p>
+
+                    <a href="child_add.php" class="btn btn-outline-primary">
+                        Add a Child
+                    </a>
+
+                <?php endif; ?>
+
             <?php endif; ?>
 
         </div>
