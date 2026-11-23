@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__ . '/../includes/app.php';
+require_once __DIR__ . '/../includes/profile_bookmarks.php';
 
+$bookmarkProfiles = bookmark_profiles($pdo);
 $states = $pdo->query("SELECT state_id AS id, state_name AS label FROM states WHERE state_code <> 'National' ORDER BY state_name")->fetchAll();
 $options = reference_options($pdo);
 $selects = [
@@ -93,6 +95,7 @@ require __DIR__ . '/../includes/dev_banner.php';
         </div>
     </form>
     <noscript><div class="alert alert-warning">Enable JavaScript to use live search, or <a href="scholarships.php">browse scholarships</a>.</div></noscript>
+    <?php require __DIR__ . '/../includes/bookmark_picker.php'; ?>
     <section aria-labelledby="results-heading" id="search-results" aria-busy="false">
         <h2 class="h4" id="results-heading" tabindex="-1">Scholarship results</h2>
         <p id="search-status" role="status" aria-live="polite" aria-atomic="true">Preparing search…</p>
