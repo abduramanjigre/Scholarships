@@ -1,8 +1,5 @@
 <?php
-/**
- * Batch import pipeline (FR-IMP-01 .. FR-IMP-10).
- *   upload -> import_stage() -> validation report -> import_commit() -> (optional) import_rollback()
- */
+
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/admin_helpers.php';
@@ -38,9 +35,27 @@ function import_parse(string $path, string $name): array
                 $shared[] = implode('', array_map(static fn($t) => (string)$t, $parts ?: []));
             }
         }
-        $workbook = $zip->getFromName('xl/workbook.xml');
-        $dateSystem = ($workbook !== false && preg_match('/date1904="(?:1|true)"/', $workbook)) ? '1904' : '1900';
-        $sheet = $zip->getFromName('xl/worksheets/sheet1.xml');
+        $workbookXml = $zip->getFromName('xl/workbook.xml');
+        $relationshipsXml = $zip->getFromName('xl/_rels/workbook.xml.rels');
+        $workbook = $workbookXml === false ? false : simplexml_load_string($workbookXml, 'SimpleXMLElement', LIBXML_NONET);
+        $relationships = $relationshipsXml === false ? false : simplexml_load_string($relationshipsXml, 'SimpleXMLElement', LIBXML_NONET);
+        if ($workbook === false || $relationships === false || !isset($workbook->sheets->sheet[0])) {
+            throw new RuntimeException('Excel workbook has no readable worksheet.');
+        }
+        $dateSystem = in_array((string)$workbook->workbookPr['date1904'], ['1', 'true'], true) ? '1904' : '1900';
+        $relationshipId = (string)$workbook->sheets->sheet[0]
+            ->attributes('http://schemas.openxmlformats.org/officeDocument/2006/relationships')['id'];
+        $sheetPath = '';
+        foreach ($relationships->Relationship as $relationship) {
+            if ((string)$relationship['Id'] === $relationshipId
+                && (string)$relationship['TargetMode'] !== 'External'
+                && str_ends_with((string)$relationship['Type'], '/worksheet')) {
+                $target = (string)$relationship['Target'];
+                $sheetPath = str_starts_with($target, '/') ? substr($target, 1) : 'xl/' . $target;
+                break;
+            }
+        }
+        $sheet = $sheetPath !== '' ? $zip->getFromName($sheetPath) : false;
         if ($sheet === false) throw new RuntimeException('First Excel worksheet not found.');
         $doc = simplexml_load_string($sheet, 'SimpleXMLElement', LIBXML_NONET);
         if ($doc === false) throw new RuntimeException('Invalid Excel worksheet.');
@@ -54,7 +69,6 @@ function import_parse(string $path, string $name): array
                 $col = 0;
                 foreach (str_split($m[0] ?? 'A') as $ch) $col = $col * 26 + ord($ch) - 64;
                 $idx = $col - 1;
-                if ($idx > 100) throw new RuntimeException('Excel worksheet has too many columns.');
                 $type = (string)$cell['t'];
                 $val = (string)$cell->v;
                 if ($type === 's') $val = $shared[(int)$val] ?? '';
@@ -67,13 +81,18 @@ function import_parse(string $path, string $name): array
                 if (($type === '' || $type === 'n') && is_numeric($val)) {
                     $val = $val + 0;
                 }
+                if ($val === '') continue;
+                if ($idx > 100) throw new RuntimeException('Excel worksheet has too many columns.');
                 $cells[$idx] = $val;
             }
             if ($cells) {
+                $rowNumber = (int)$row['r'] ?: count($rows) + 1;
+                if ($rowNumber > 5000) throw new RuntimeException('Maximum 5000 spreadsheet rows.');
+                if ($rowNumber <= count($rows)) throw new RuntimeException('Invalid Excel worksheet row order.');
+                $rows = array_pad($rows, $rowNumber - 1, []);
                 $max = max(array_keys($cells));
                 $rows[] = array_replace(array_fill(0, $max + 1, ''), $cells);
             }
-            if (count($rows) > 5000) throw new RuntimeException('Maximum 5000 spreadsheet rows.');
         }
         return FileReader::fromRows($rows, $name, $dateSystem);
     } finally {
@@ -81,7 +100,6 @@ function import_parse(string $path, string $name): array
     }
 }
 
-/** "Mohamed_Ubah_Cleaning.csv" -> "Ubah Mohamed" (file name convention LastName_FirstName). */
 function contributor_from_filename(string $name): ?string
 {
     return preg_match('/^([A-Za-z\'-]+)_([A-Za-z\'-]+)/', pathinfo($name, PATHINFO_FILENAME), $m)
@@ -89,7 +107,6 @@ function contributor_from_filename(string $name): ?string
         : null;
 }
 
-/** Lookup names the validator maps category/field text against. */
 function import_lookups(PDO $pdo): array
 {
     return [
@@ -230,7 +247,7 @@ function import_commit(int $id, ?int $nationalThemeId = null): array
         $rows = $rows->fetchAll();
 
         $typeStmt = $pdo->prepare('SELECT provider_type_id FROM provider_types WHERE provider_type_name = ?');
-        $findProvider = $pdo->prepare('SELECT provider_id FROM providers WHERE provider_name = ? ORDER BY provider_type_id = ? DESC, provider_id LIMIT 1');
+        $findProvider = $pdo->prepare('SELECT provider_id FROM providers WHERE provider_name = ? AND provider_type_id = ? ORDER BY provider_id LIMIT 1');
         $insProvider = $pdo->prepare('INSERT INTO providers (provider_name, provider_type_id) VALUES (?, ?)');
         $stateStmt = $pdo->prepare('SELECT state_id FROM states WHERE state_code = ?');
         $dupStmt = $pdo->prepare('SELECT scholarship_id FROM scholarships WHERE active_url = ?');
@@ -268,7 +285,6 @@ function import_commit(int $id, ?int $nationalThemeId = null): array
             $typeId = $typeStmt->fetchColumn();
             if (!$typeId) throw new RuntimeException('Unknown provider type: ' . $d['provider_type']);
 
-            // Reuse an existing provider with the same name (any type) to avoid near-duplicates.
             $findProvider->execute([$d['provider_name'], $typeId]);
             $providerId = $findProvider->fetchColumn();
             if (!$providerId) {
