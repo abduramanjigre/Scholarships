@@ -187,6 +187,18 @@ $inAdmin = isset($adminPages[$currentPage])
                             <li>
                                 <hr class="dropdown-divider">
                             </li>
+                            <?php if ($navRole === 'Student'): ?>
+                                <li>
+                                    <a class="dropdown-item" href="student_profile.php">
+                                        Student Profile
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="my_matches.php">
+                                        My Matches
+                                    </a>
+                                </li>
+                            <?php endif; ?>
 
                             <?php if (is_file(__DIR__ . '/../public/profile.php')): ?>
 
