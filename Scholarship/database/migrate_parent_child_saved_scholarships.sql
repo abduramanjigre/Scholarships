@@ -1,7 +1,7 @@
 -- Save scholarships separately for each child profile.
 -- A parent can only save scholarships for profiles they own.
 
-CREATE TABLE profile_saved_scholarships (
+CREATE TABLE IF NOT EXISTS profile_saved_scholarships (
     profile_saved_id INT AUTO_INCREMENT PRIMARY KEY,
     profile_id INT NOT NULL,
     scholarship_id INT NOT NULL,
