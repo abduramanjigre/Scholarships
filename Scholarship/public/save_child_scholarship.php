@@ -1,62 +1,79 @@
-
 <?php
 require_once __DIR__ . '/../includes/app.php';
+require_once __DIR__ . '/../includes/profile_bookmarks.php';
 
-require_role(['Parent']);
-
-$parent_id = current_user_id();
+$json = ($_SERVER['HTTP_ACCEPT'] ?? '') === 'application/json';
+$fail = static function (int $code, string $message) use ($json): void {
+    http_response_code($code);
+    header('Content-Type: ' . ($json ? 'application/json' : 'text/plain; charset=utf-8'));
+    exit($json ? json_encode(['message' => $message]) : $message);
+};
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(405);
-    exit('Method not allowed.');
+    header('Allow: POST');
+    $fail(405, 'Method not allowed.');
+}
+if (!in_array(current_user_role(), ['Student', 'Parent'], true)) {
+    $fail(403, 'Sign in as a student or parent.');
 }
 
-$scholarship_id = positive_int($_POST['scholarship_id'] ?? null);
-$profile_id = positive_int($_POST['profile_id'] ?? null);
-
-if (
-    $scholarship_id === null ||
-    $profile_id === null ||
-    !verify_csrf($_POST['csrf_token'] ?? '')
-) {
-    http_response_code(400);
-    exit('Invalid request. Please go back and try again.');
+$scholarshipId = positive_int($_POST['scholarship_id'] ?? null);
+$profileId = positive_int($_POST['profile_id'] ?? null);
+$token = $_POST['csrf_token'] ?? null;
+$action = $_POST['action'] ?? 'save';
+$status = $_POST['application_status'] ?? null;
+if (!$scholarshipId || !$profileId || !is_string($token) || !verify_csrf($token)
+    || !in_array($action, ['save', 'remove', 'status'], true)
+    || ($action === 'status' && !in_array($status, APPLICATION_STATUSES, true))) {
+    $fail(400, 'Invalid request.');
 }
 
-$stmt = $pdo->prepare("
-    SELECT scholarship_id
-    FROM scholarships
-    WHERE scholarship_id = ?
-      AND status = 'Active'
-    LIMIT 1
-");
-$stmt->execute([$scholarship_id]);
+$pdo->beginTransaction();
+try {
+    $owner = $pdo->prepare('SELECT profile_id FROM student_profiles WHERE profile_id = ? AND owner_user_id = ? FOR UPDATE');
+    $owner->execute([$profileId, current_user_id()]);
+    if (!$owner->fetchColumn()) {
+        $pdo->rollBack();
+        $fail(403, 'You do not own this profile.');
+    }
 
-if (!$stmt->fetchColumn()) {
-    http_response_code(404);
-    exit('Scholarship not found or no longer available.');
+    if ($action === 'save') {
+        $stmt = $pdo->prepare("INSERT INTO profile_saved_scholarships (profile_id, scholarship_id)
+            SELECT ?, scholarship_id FROM scholarships WHERE scholarship_id = ? AND status = 'Active'
+            ON DUPLICATE KEY UPDATE saved_at = profile_saved_scholarships.saved_at");
+        $stmt->execute([$profileId, $scholarshipId]);
+        if (!$stmt->rowCount()) {
+            $active = $pdo->prepare("SELECT 1 FROM scholarships WHERE scholarship_id = ? AND status = 'Active'");
+            $active->execute([$scholarshipId]);
+            if (!$active->fetchColumn()) {
+                $pdo->rollBack();
+                $fail(404, 'Scholarship not available.');
+            }
+        }
+    } elseif ($action === 'remove') {
+        $stmt = $pdo->prepare('DELETE FROM profile_saved_scholarships WHERE profile_id = ? AND scholarship_id = ?');
+        $stmt->execute([$profileId, $scholarshipId]);
+    } else {
+        $bookmark = $pdo->prepare('SELECT 1 FROM profile_saved_scholarships WHERE profile_id = ? AND scholarship_id = ? FOR UPDATE');
+        $bookmark->execute([$profileId, $scholarshipId]);
+        if (!$bookmark->fetchColumn()) {
+            $pdo->rollBack();
+            $fail(404, 'Bookmark not found.');
+        }
+        $stmt = $pdo->prepare('UPDATE profile_saved_scholarships SET application_status = ? WHERE profile_id = ? AND scholarship_id = ?');
+        $stmt->execute([$status, $profileId, $scholarshipId]);
+    }
+    $pdo->commit();
+} catch (Throwable $error) {
+    if ($pdo->inTransaction()) $pdo->rollBack();
+    $fail(500, user_error_message($error));
 }
 
-$stmt = $pdo->prepare("
-    SELECT profile_id
-    FROM student_profiles
-    WHERE profile_id = ?
-      AND owner_user_id = ?
-    LIMIT 1
-");
-$stmt->execute([$profile_id, $parent_id]);
-
-if (!$stmt->fetchColumn()) {
-    http_response_code(403);
-    exit('You cannot save scholarships to this child profile.');
+if ($json) {
+    header('Content-Type: application/json');
+    echo json_encode(['saved' => $action !== 'remove']);
+    exit;
 }
-
-$stmt = $pdo->prepare("
-    INSERT IGNORE INTO profile_saved_scholarships
-        (profile_id, scholarship_id)
-    VALUES (?, ?)
-");
-$stmt->execute([$profile_id, $scholarship_id]);
-
-header('Location: scholarship_detail.php?id=' . $scholarship_id . '&saved=1');
-exit;
+$days = positive_int($_POST['days'] ?? null);
+$window = in_array($days, [30, 60, 90], true) ? '&days=' . $days : '';
+header('Location: saved_scholarships.php?profile_id=' . $profileId . $window, true, 303);
