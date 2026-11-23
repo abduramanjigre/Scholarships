@@ -198,6 +198,12 @@ $inAdmin = isset($adminPages[$currentPage])
                                         My Matches
                                     </a>
                                 </li>
+                            <?php elseif ($navRole === 'Parent'): ?>
+                                <li><a class="dropdown-item" href="parent_dashboard.php">Parent Dashboard</a></li>
+                            <?php endif; ?>
+
+                            <?php if (in_array($navRole, ['Student', 'Parent'], true)): ?>
+                                <li><a class="dropdown-item" href="saved_scholarships.php">Saved Scholarships</a></li>
                             <?php endif; ?>
 
                             <?php if (is_file(__DIR__ . '/../public/profile.php')): ?>
