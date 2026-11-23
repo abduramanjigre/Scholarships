@@ -43,8 +43,9 @@ $inAdmin = isset($adminPages[$currentPage])
 
     <div class="container">
 
-        <a class="navbar-brand" href="index.php">
-            Pathways to Scholarships
+        <a class="navbar-brand d-flex align-items-center gap-2" href="index.php">
+            <img src="assets/logo-mark.svg" alt="" width="40" height="40" class="brand-logo">
+            <span>Pathways to Scholarships</span>
         </a>
 
         <button class="navbar-toggler" type="button"
