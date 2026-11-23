@@ -103,6 +103,7 @@ require __DIR__ . '/../includes/dev_banner.php';
         <div class="d-flex flex-wrap gap-2">
             <a class="btn btn-success" href="export_scholarships.php?<?= e($exportQuery) ?>">Export filtered CSV</a>
             <a class="btn btn-outline-success" href="export_scholarships.php?status=All">Export all CSV</a>
+            <a class="btn btn-success" href="export_scholarships.php?status=All&amp;format=xlsx">Export all Excel</a>
             <a class="btn btn-primary" href="scholarship_edit.php">+ Add scholarship</a>
         </div>
     </div>
