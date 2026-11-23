@@ -1,6 +1,6 @@
 <?php
 /**
- * Iteration 6: Scholarship CSV Export.
+ * Scholarship CSV and Excel export.
  * Exports scholarship records using the official import template columns.
  */
 
@@ -8,6 +8,7 @@ require_once __DIR__ . '/../includes/app.php';
 require_role(['Administrator', 'Super-admin']);
 
 require_once __DIR__ . '/../src/import/scholarship_import.php';
+require_once __DIR__ . '/../includes/scholarship_workbook.php';
 
 // Read and validate export filters.
 $status = $_GET['status'] ?? 'Active';
@@ -176,7 +177,7 @@ if ($where) {
     $sql .= ' WHERE ' . implode(' AND ', $where);
 }
 
-$sql .= ' ORDER BY s.scholarship_name';
+$sql .= ' ORDER BY s.scholarship_name, s.scholarship_id';
 
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
@@ -212,78 +213,100 @@ function exportAwardAmount($minimum, $maximum): string
     return exportMoney($minimum) . ' - ' . exportMoney($maximum);
 }
 
-// Use the exact official import-template headings.
-$headers = array_values(\ScholarshipImport\Template::FIELDS);
+function scholarship_export_rows(PDOStatement $stmt): Generator
+{
+    yield array_values(\ScholarshipImport\Template::FIELDS);
+    while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+        $awardAmount = exportAwardAmount(
+            $row['award_min'],
+            $row['award_max']
+        );
 
-// Start CSV download.
-header('Content-Type: text/csv; charset=utf-8');
-header(
-    'Content-Disposition: attachment; filename="scholarships_export_'
-    . date('Ymd_His') . '.csv"'
-);
-header('Cache-Control: no-store');
+        $deadline = $row['rolling_deadline']
+            ? 'Rolling'
+            : ($row['application_deadline'] ?? '');
 
-$out = fopen('php://output', 'wb');
+        $record = [
+            'scholarship_name' => $row['scholarship_name'],
+            'provider_name' => $row['provider_name'],
+            'provider_type' => $row['provider_type_name'],
+            'official_url' => $row['official_url'],
+            'discovery_source' => $row['discovery_source'],
+            'state_region' => $row['state_region'],
+            'national_vs_local' => $row['national_vs_local'],
+            'grade_levels' => $row['grade_levels'],
+            'middle_high_both' => $row['middle_high_both'],
+            'categories' => $row['categories'],
+            'fields_of_study' => $row['fields_of_study'],
+            'award_amount' => $awardAmount,
+            'number_of_awards' => $row['number_of_awards'],
+            'renewable' => $row['renewable'],
+            'maximum_potential_value' =>
+                exportMoney($row['maximum_potential_value']),
+            'application_open_date' => $row['application_open_date'],
+            'application_deadline' => $deadline,
+            'residency_requirement' => $row['residency_requirement'],
+            'minimum_gpa' => $row['minimum_gpa'],
+            'financial_need_required' => $row['financial_need_required'],
+            'essay_required' => $row['essay_required'],
+            'recommendation_required' => $row['recommendation_required'],
+            'transcript_test_required' => $row['transcript_test_required'],
+            'community_service_requirement' =>
+                $row['community_service_requirement'],
+            'leadership_requirement' => $row['leadership_requirement'],
+            'other_eligibility_requirements' =>
+                $row['other_eligibility_requirements'],
+            'application_method' => $row['application_method'],
+            'verification_date' => $row['verification_date'],
+            'notes' => $row['notes'],
+        ];
 
-// Add UTF-8 BOM for compatibility with spreadsheet applications.
-fwrite($out, "\xEF\xBB\xBF");
+        $csvRow = [];
 
-// Write the official column headings.
-fputcsv($out, $headers, ',', '"', '\\');
+        foreach (\ScholarshipImport\Template::FIELDS as $field => $heading) {
+            $csvRow[] = $record[$field] ?? '';
+        }
 
-// Write scholarship records in the same order as the template fields.
-while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-    $awardAmount = exportAwardAmount(
-        $row['award_min'],
-        $row['award_max']
-    );
-
-    $deadline = $row['rolling_deadline']
-        ? 'Rolling'
-        : ($row['application_deadline'] ?? '');
-
-    $record = [
-        'scholarship_name' => $row['scholarship_name'],
-        'provider_name' => $row['provider_name'],
-        'provider_type' => $row['provider_type_name'],
-        'official_url' => $row['official_url'],
-        'discovery_source' => $row['discovery_source'],
-        'state_region' => $row['state_region'],
-        'national_vs_local' => $row['national_vs_local'],
-        'grade_levels' => $row['grade_levels'],
-        'middle_high_both' => $row['middle_high_both'],
-        'categories' => $row['categories'],
-        'fields_of_study' => $row['fields_of_study'],
-        'award_amount' => $awardAmount,
-        'number_of_awards' => $row['number_of_awards'],
-        'renewable' => $row['renewable'],
-        'maximum_potential_value' =>
-            exportMoney($row['maximum_potential_value']),
-        'application_open_date' => $row['application_open_date'],
-        'application_deadline' => $deadline,
-        'residency_requirement' => $row['residency_requirement'],
-        'minimum_gpa' => $row['minimum_gpa'],
-        'financial_need_required' => $row['financial_need_required'],
-        'essay_required' => $row['essay_required'],
-        'recommendation_required' => $row['recommendation_required'],
-        'transcript_test_required' => $row['transcript_test_required'],
-        'community_service_requirement' =>
-            $row['community_service_requirement'],
-        'leadership_requirement' => $row['leadership_requirement'],
-        'other_eligibility_requirements' =>
-            $row['other_eligibility_requirements'],
-        'application_method' => $row['application_method'],
-        'verification_date' => $row['verification_date'],
-        'notes' => $row['notes'],
-    ];
-
-    $csvRow = [];
-
-    foreach (\ScholarshipImport\Template::FIELDS as $field => $heading) {
-        $csvRow[] = $record[$field] ?? '';
+        yield $csvRow;
     }
+}
 
-    fputcsv($out, $csvRow, ',', '"', '\\');
+$excel = ($_GET['format'] ?? '') === 'xlsx';
+$filename = 'scholarships_export_' . date('Ymd_His') . ($excel ? '.xlsx' : '.csv');
+$rows = scholarship_export_rows($stmt);
+
+if ($excel) {
+    if (!class_exists('ZipArchive') || !class_exists('XMLWriter')) {
+        http_response_code(500);
+        exit('Enable the PHP zip and xmlwriter extensions for Excel exports.');
+    }
+    $path = tempnam(sys_get_temp_dir(), 'scholarships-');
+    if ($path === false) {
+        http_response_code(500);
+        exit('Could not create the Excel download.');
+    }
+    try {
+        write_scholarship_workbook($path, $rows);
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        header('Cache-Control: no-store');
+        readfile($path);
+    } catch (Throwable $error) {
+        http_response_code(500);
+        echo user_error_message($error);
+    } finally {
+        unlink($path);
+    }
+    exit;
+}
+
+header('Content-Type: text/csv; charset=utf-8');
+header('Content-Disposition: attachment; filename="' . $filename . '"');
+header('Cache-Control: no-store');
+$out = fopen('php://output', 'wb');
+fwrite($out, "\xEF\xBB\xBF");
+foreach ($rows as $record) {
+    fputcsv($out, $record, ',', '"', '');
 }
 
 fclose($out);
