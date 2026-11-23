@@ -102,6 +102,7 @@ foreach ($saved_scholarships as $scholarship) {
                 </p>
 
                 <h4>Saved Scholarships</h4>
+                <p><a href="saved_scholarships.php?profile_id=<?= $profile_id ?>">Track applications and deadlines</a></p>
 
                 <?php if (!empty($child_scholarships)): ?>
 
