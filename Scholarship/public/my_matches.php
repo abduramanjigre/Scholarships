@@ -170,7 +170,7 @@ require __DIR__ . '/../includes/nav.php';
                         <?php foreach ($matches as $match): ?>
                             <tr>
                             <td>
-    <a href="scholarship_detail.php?id=<?= (int) $match['scholarship_id'] ?>">
+    <a href="scholarship_detail.php?id=<?= (int) $match['scholarship_id'] ?>&amp;profile_id=<?= (int) $profile['profile_id'] ?>">
         <?= e($match['scholarship_name']) ?>
     </a>
 </td>
