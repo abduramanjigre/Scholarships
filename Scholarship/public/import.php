@@ -43,7 +43,8 @@ require __DIR__ . '/../includes/dev_banner.php';
         <input class="form-control" id="scholarship_files" name="scholarship_files[]" type="file"
                accept=".csv,.xlsx" multiple required aria-describedby="files-help">
         <div class="form-text" id="files-help">Name files <code>LastName_FirstName.csv</code> or
-            <code>LastName_FirstName.xlsx</code> so the contributing student is recorded.</div>
+            <code>LastName_FirstName.xlsx</code> so the contributing student is recorded.
+            For a combined workbook, put all scholarship rows under one template header on the first worksheet.</div>
         <div class="invalid-feedback" id="files-error"></div>
         <button class="btn btn-primary mt-3" type="submit">Upload and Validate</button>
     </form>
