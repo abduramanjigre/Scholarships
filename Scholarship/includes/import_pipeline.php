@@ -11,6 +11,22 @@ use ScholarshipImport\TermMapper;
 
 const IMPORT_STORAGE = __DIR__ . '/../storage/imports';
 
+/**
+ * Namespace of an XLSX element. Excel writes <workbook xmlns="...">, but other tools
+ * (e.g. the .NET Open XML SDK) write <x:workbook xmlns:x="...">. SimpleXML only sees
+ * prefixed children when asked for them by namespace, so always go through these helpers.
+ */
+function xlsx_ns(SimpleXMLElement $element): string
+{
+    $own = $element->getNamespaces(false);
+    return $own ? (string)reset($own) : '';
+}
+
+function xlsx_children(SimpleXMLElement $element): SimpleXMLElement
+{
+    return $element->children(xlsx_ns($element));
+}
+
 /** Parse one uploaded .csv or .xlsx into the FileReader row structure. */
 function import_parse(string $path, string $name): array
 {
@@ -30,7 +46,7 @@ function import_parse(string $path, string $name): array
         if ($xml !== false) {
             $doc = simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NONET);
             if ($doc === false) throw new RuntimeException('Invalid Excel shared strings.');
-            foreach ($doc->si as $si) {
+            foreach (xlsx_children($doc)->si as $si) {
                 $parts = $si->xpath('.//*[local-name()="t"]');
                 $shared[] = implode('', array_map(static fn($t) => (string)$t, $parts ?: []));
             }
@@ -39,18 +55,26 @@ function import_parse(string $path, string $name): array
         $relationshipsXml = $zip->getFromName('xl/_rels/workbook.xml.rels');
         $workbook = $workbookXml === false ? false : simplexml_load_string($workbookXml, 'SimpleXMLElement', LIBXML_NONET);
         $relationships = $relationshipsXml === false ? false : simplexml_load_string($relationshipsXml, 'SimpleXMLElement', LIBXML_NONET);
-        if ($workbook === false || $relationships === false || !isset($workbook->sheets->sheet[0])) {
+        $wb = $workbook === false ? null : xlsx_children($workbook);
+        if ($wb === null || $relationships === false || !isset($wb->sheets) || !isset(xlsx_children($wb->sheets)->sheet[0])) {
             throw new RuntimeException('Excel workbook has no readable worksheet.');
         }
-        $dateSystem = in_array((string)$workbook->workbookPr['date1904'], ['1', 'true'], true) ? '1904' : '1900';
-        $relationshipId = (string)$workbook->sheets->sheet[0]
-            ->attributes('http://schemas.openxmlformats.org/officeDocument/2006/relationships')['id'];
+        $firstSheet = xlsx_children($wb->sheets)->sheet[0];
+        $workbookPr = isset($wb->workbookPr) ? $wb->workbookPr : null;
+        $dateSystem = $workbookPr !== null && in_array((string)$workbookPr->attributes()['date1904'], ['1', 'true'], true) ? '1904' : '1900';
+        // r:id may use the transitional or the strict OOXML relationships namespace.
+        $relationshipId = '';
+        foreach (['http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+                  'http://purl.oclc.org/ooxml/officeDocument/relationships'] as $relNs) {
+            $relationshipId = (string)$firstSheet->attributes($relNs)['id'];
+            if ($relationshipId !== '') break;
+        }
         $sheetPath = '';
-        foreach ($relationships->Relationship as $relationship) {
-            if ((string)$relationship['Id'] === $relationshipId
-                && (string)$relationship['TargetMode'] !== 'External'
-                && str_ends_with((string)$relationship['Type'], '/worksheet')) {
-                $target = (string)$relationship['Target'];
+        foreach (xlsx_children($relationships)->Relationship as $relationship) {
+            if ((string)$relationship->attributes()['Id'] === $relationshipId
+                && (string)$relationship->attributes()['TargetMode'] !== 'External'
+                && str_ends_with((string)$relationship->attributes()['Type'], '/worksheet')) {
+                $target = (string)$relationship->attributes()['Target'];
                 $sheetPath = str_starts_with($target, '/') ? substr($target, 1) : 'xl/' . $target;
                 break;
             }
@@ -61,16 +85,17 @@ function import_parse(string $path, string $name): array
         if ($doc === false) throw new RuntimeException('Invalid Excel worksheet.');
 
         $rows = [];
-        foreach ($doc->sheetData->row as $row) {
+        $sheetNs = xlsx_ns($doc);
+        foreach ($doc->children($sheetNs)->sheetData->children($sheetNs)->row as $row) {
             $cells = [];
-            foreach ($row->c as $cell) {
-                $ref = (string)$cell['r'];
+            foreach ($row->children($sheetNs)->c as $cell) {
+                $ref = (string)$cell->attributes()['r'];
                 preg_match('/^[A-Z]+/', $ref, $m);
                 $col = 0;
                 foreach (str_split($m[0] ?? 'A') as $ch) $col = $col * 26 + ord($ch) - 64;
                 $idx = $col - 1;
-                $type = (string)$cell['t'];
-                $val = (string)$cell->v;
+                $type = (string)$cell->attributes()['t'];
+                $val = (string)$cell->children($sheetNs)->v;
                 if ($type === 's') $val = $shared[(int)$val] ?? '';
                 if ($type === 'inlineStr') {
                     $parts = $cell->xpath('.//*[local-name()="t"]');
@@ -86,7 +111,7 @@ function import_parse(string $path, string $name): array
                 $cells[$idx] = $val;
             }
             if ($cells) {
-                $rowNumber = (int)$row['r'] ?: count($rows) + 1;
+                $rowNumber = (int)$row->attributes()['r'] ?: count($rows) + 1;
                 if ($rowNumber > 5000) throw new RuntimeException('Maximum 5000 spreadsheet rows.');
                 if ($rowNumber <= count($rows)) throw new RuntimeException('Invalid Excel worksheet row order.');
                 $rows = array_pad($rows, $rowNumber - 1, []);
