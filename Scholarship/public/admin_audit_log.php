@@ -125,7 +125,7 @@ require __DIR__ . '/../includes/dev_banner.php';
 
     <p class="text-muted small"><?= $total ?> entr<?= $total === 1 ? 'y' : 'ies' ?></p>
     <div class="table-responsive">
-        <table class="table table-striped align-middle">
+        <table class="table table-striped align-middle audit-log-table">
             <thead><tr><th scope="col">#</th><th scope="col">When</th><th scope="col">User</th><th scope="col">Action</th><th scope="col">Record</th><th scope="col">Details</th></tr></thead>
             <tbody>
             <?php foreach ($entries as $row): ?>

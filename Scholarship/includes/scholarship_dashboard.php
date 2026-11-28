@@ -102,7 +102,7 @@ if ($dashboardIsAdmin) {
 require __DIR__ . '/nav.php';
 ?>
 
-<main id="main-content" class="container py-4">
+<main id="main-content" class="container py-4 scholarship-dashboard">
     <h1><?= e($pageTitle) ?></h1>
     <p class="text-muted">
         <?php if ($dashboardIsAdmin): ?>
