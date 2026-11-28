@@ -76,7 +76,7 @@ require __DIR__ . '/../includes/dev_banner.php';
         <div class="mt-3"><a href="scholarships.php">Clear filters</a></div>
     </form>
 
-    <div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h4 mb-0">Results</h2><span class="text-muted"><?= count($scholarships) ?> found</span></div>
+    <div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h4 mb-0">Results</h2><span class="results-count"><?= count($scholarships) ?> found</span></div>
     <?php if (!$scholarships): ?>
         <div class="alert alert-info">No scholarships matched those filters. Try clearing one or more filters.</div>
     <?php else: ?>
