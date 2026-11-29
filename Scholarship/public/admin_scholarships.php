@@ -97,7 +97,7 @@ require __DIR__ . '/../includes/header.php';
 require __DIR__ . '/../includes/nav.php';
 require __DIR__ . '/../includes/dev_banner.php';
 ?>
-<main id="main-content" class="container-fluid px-lg-5 py-5">
+<main id="main-content" class="container-fluid px-lg-5 py-5 manage-scholarships">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <h1 class="mb-0">Manage Scholarships</h1>
         <div class="d-flex flex-wrap gap-2">

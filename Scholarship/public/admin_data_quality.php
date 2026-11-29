@@ -18,7 +18,7 @@ require __DIR__ . '/../includes/nav.php';
 require __DIR__ . '/../includes/dev_banner.php';
 ?>
 
-<main class="container py-5">
+<main class="container py-5 data-quality">
     <h1>Data Quality</h1>
     <p class="text-muted">
         Review active scholarships that may need attention.
