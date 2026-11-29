@@ -2,19 +2,6 @@
 declare(strict_types=1);
 
 namespace ScholarshipImport;
-if (!function_exists(__NAMESPACE__ . '\array_is_list')) {
-    function array_is_list(array $array): bool
-    {
-        $expectedKey = 0;
-        foreach ($array as $key => $value) {
-            if ($key !== $expectedKey) {
-                return false;
-            }
-            $expectedKey++;
-        }
-        return true;
-    }
-}
 
 final class Template
 {
@@ -113,9 +100,12 @@ final class DuplicateChecker
             $url = is_array($record)
                 ? ($record['official_url'] ?? '')
                 : $record;
+            $name = is_array($record)
+                ? (string)($record['scholarship_name'] ?? '')
+                : '';
 
             try {
-                $key = self::normalize(Template::text($url));
+                $key = self::key(self::normalize(Template::text($url)), $name);
             } catch (\InvalidArgumentException $e) {
                 continue;
             }
@@ -219,6 +209,17 @@ final class DuplicateChecker
     }
 
     /*
+     * Duplicate identity = normalized official URL + scholarship name.
+     * Several different scholarships may share one provider page, so the
+     * URL alone is not enough. Must match the active_key column in the
+     * database: SHA2(CONCAT(normalized_url, '|', LOWER(TRIM(scholarship_name))), 256).
+     */
+    public static function key(string $normalizedUrl, string $name): string
+    {
+        return $normalizedUrl . '|' . mb_strtolower(trim($name));
+    }
+
+    /*
      * Invalid rows do not reserve their URL and block a later valid row.
      */
     public function check(
@@ -243,7 +244,8 @@ final class FileReader
      */
     public static function csv(
         string $localPath,
-        ?string $sourceName = null
+        ?string $sourceName = null,
+        ?int $maxRows = null
     ): array {
         $stream = fopen($localPath, 'rb');
 
@@ -262,6 +264,9 @@ final class FileReader
             while (
                 ($row = fgetcsv($stream, 0, ',', '"', '')) !== false
             ) {
+                if ($maxRows !== null && count($rows) >= $maxRows) {
+                    throw new \RuntimeException('Maximum ' . $maxRows . ' CSV rows, including the header.');
+                }
                 $rows[] = $row;
             }
         } finally {
@@ -1438,7 +1443,12 @@ final class ScholarshipValidator
                 );
 
                 $duplicate = null;
-                $key = $cleaned['cleaned_data']['normalized_url'];
+                $key = $cleaned['cleaned_data']['normalized_url'] === null
+                    ? null
+                    : DuplicateChecker::key(
+                        $cleaned['cleaned_data']['normalized_url'],
+                        (string)($cleaned['cleaned_data']['scholarship_name'] ?? '')
+                    );
 
                 if ($key !== null) {
                     $duplicate = $this->duplicates->check(
@@ -1457,8 +1467,8 @@ final class ScholarshipValidator
                             'severity' => 'duplicate',
                             'code' => 'duplicate_url',
                             'message' => $duplicate['type'] === 'live'
-                                ? 'Official URL already exists in the live database.'
-                                : 'Official URL repeats another importable row '
+                                ? 'A scholarship with the same name and official URL already exists in the live database.'
+                                : 'Same scholarship name and official URL as another importable row '
                                     . 'in this batch.',
                         ];
                     }
