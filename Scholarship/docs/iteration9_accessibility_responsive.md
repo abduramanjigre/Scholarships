@@ -26,8 +26,8 @@ Required viewport widths: 375 px, 768 px, and 1280 px.
 | Audit Log | Pass | Pass | Pass | Entries stacked on smaller screens; retested |
 | Super-admin Dashboard | Pass | Pass | Pass | |
 | Reference Data | Pass | Pass | Pass | |
-| Saved Scholarships | Blocked | Blocked | Blocked | HTTP 500; retest after fix |
-| Application Tracking and Deadlines | Blocked | Blocked | Blocked | HTTP 500; retest after fix |
+| Saved Scholarships | Pass | Pass | Pass | HTTP 500; retested after database migration |
+| Application Tracking and Deadlines | Pass | Pass | Pass | HTTP 500; retestest after databse migration|
 
 ## Accessibility checks
 
@@ -43,9 +43,11 @@ Required viewport widths: 375 px, 768 px, and 1280 px.
 | Scholarship Facts contrast | Fixed and retested | Three muted text items were flagged |
 | Admin Dashboard contrast | No issues reported | Retested after shared dashboard change |
 | Log in and Register contrast | No issues reported | Firefox automated contrast check |
-| Other form labels | Not completed | Includes Log in and Search label checks |
+| Log in  form labels and keyboard | pass | Labels focus the correct fields; keyboard navigation tested|
 | Semantic structure and chart descriptions | Not completed | Manual review needed |
-| Other pages and states | Not completed | Continue keyboard and contrast checks |
+| Search scholarships labels and keyboard|Pass|Labels and keybaord controls tested |
+| Scholarships Facts chart counts | Pass lists opened with the keyboard and showed labels and values |
+| Admin Dashboaards chart counts | Pass | Count lists tested in the admin view |
 
 Automated checks do not establish full WCAG compliance.
 
@@ -53,3 +55,5 @@ Automated checks do not establish full WCAG compliance.
 
 - Stacked User Management entries on small screens so controls remain visible.
 - Stacked Audit Log entries on phone and tablet widths to avoid sideways scrolling.
+- The saved scholarships HTTP 500 error was resolved by applying 'databse/migrate_fp8_application_tracking.sql'
+- to the test database
