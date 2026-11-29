@@ -57,3 +57,6 @@ Automated checks do not establish full WCAG compliance.
 - Stacked Audit Log entries on phone and tablet widths to avoid sideways scrolling.
 - The saved scholarships HTTP 500 error was resolved by applying 'databse/migrate_fp8_application_tracking.sql'
 - to the test database
+- Parent Dashboard, Add Child, and Edit Child: added shared site navigation
+- and styling. Retested at 375 px, 768 px, and 1280 px.
+- Parent pages: keyboard navigation retested after the layout changes.
