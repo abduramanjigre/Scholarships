@@ -60,3 +60,13 @@ Automated checks do not establish full WCAG compliance.
 - Parent Dashboard, Add Child, and Edit Child: added shared site navigation
 - and styling. Retested at 375 px, 768 px, and 1280 px.
 - Parent pages: keyboard navigation retested after the layout changes.
+
+## Additional accessibility checks and fixes
+
+- Tested applicable admin pages for keyboard access, visible focus, and form labels.
+- Ran Firefox's automated contrast check on admin and Super-admin pages.
+- Improved and retested contrast on Manage Scholarships, Coverage Report,
+- Add Scholarship, Provider Management, Import Files, Data Quality, and Audit Log.
+- Checked that the Export all CSV and Cancel controls retain visible keyboard focus.
+
+- Firefox's automated checks do not verify every accessibility requirement.

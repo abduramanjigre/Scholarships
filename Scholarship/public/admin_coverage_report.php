@@ -66,7 +66,7 @@ require __DIR__ . '/../includes/header.php';
 require __DIR__ . '/../includes/nav.php';
 ?>
 
-<main class="container py-4">
+<main class="container py-4 coverage-report">
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
         <div>
             <h1>Scholarship Coverage Report</h1>

@@ -540,3 +540,71 @@ dl dd {
 .scholarship-dashboard .text-muted {
     color: #34495e !important;
 }
+/* Improve text contrast on Manage Scholarships. */
+.manage-scholarships .text-muted {
+    color: #34495e !important;
+}
+
+.manage-scholarships .text-danger {
+    color: #a31515 !important;
+}
+
+.manage-scholarships .btn-outline-success {
+    color: #12633b;
+    border-color: #12633b;
+}
+
+.manage-scholarships .btn-outline-success:hover,
+.manage-scholarships .btn-outline-success:focus-visible {
+    color: #fff;
+    background-color: #12633b;
+    border-color: #12633b;
+}
+/* Improve muted text contrast on the coverage report. */
+.coverage-report .text-muted {
+    color: #34495e !important;
+}
+/* Improve contrast for the scholarship form's Cancel link. */
+.scholarship-cancel {
+    color: #495057;
+    border-color: #495057;
+}
+
+.scholarship-cancel:hover,
+.scholarship-cancel:focus-visible {
+    color: #fff;
+    background-color: #495057;
+    border-color: #495057;
+}
+/* Improve contrast on Provider Management. */
+.provider-management .text-muted {
+    color: #34495e !important;
+}
+
+.provider-management .btn-outline-secondary {
+    color: #495057;
+    border-color: #495057;
+}
+
+.provider-management .btn-outline-secondary:hover,
+.provider-management .btn-outline-secondary:focus-visible {
+    color: #fff;
+    background-color: #495057;
+    border-color: #495057;
+}
+/* Improve instruction text contrast on the import page. */
+.import-page .text-muted {
+    color: #34495e !important;
+}
+/* Improve muted text contrast on Data Quality. */
+.data-quality .text-muted {
+    color: #34495e !important;
+}
+/* Improve text contrast on the audit log. */
+.audit-log-page .text-muted {
+    color: #34495e !important;
+}
+
+.audit-log-page code {
+    color: #8a1c4a;
+}

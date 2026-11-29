@@ -90,7 +90,7 @@ require __DIR__ . '/../includes/header.php';
 require __DIR__ . '/../includes/nav.php';
 require __DIR__ . '/../includes/dev_banner.php';
 ?>
-<main id="main-content" class="container-fluid px-lg-5 py-5">
+<main id="main-content" class="container-fluid px-lg-5 py-5 audit-log-page">
     <h1 class="mb-3">Audit Log</h1>
 
     <form method="get" class="search-panel mb-4">

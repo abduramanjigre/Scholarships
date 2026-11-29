@@ -287,7 +287,7 @@ require __DIR__ . '/../includes/dev_banner.php';
 
                 <div class="d-flex gap-2">
                     <button class="btn btn-primary px-4" type="submit"><?= $id ? 'Save changes' : 'Create scholarship' ?></button>
-                    <a class="btn btn-outline-secondary" href="admin_scholarships.php">Cancel</a>
+                    <a class="btn btn-outline-secondary scholarship-cancel" href="admin_scholarships.php">Cancel</a>
                 </div>
             </form>
         </div>

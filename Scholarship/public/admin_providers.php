@@ -177,7 +177,7 @@ require __DIR__ . '/../includes/header.php';
 require __DIR__ . '/../includes/nav.php';
 require __DIR__ . '/../includes/dev_banner.php';
 ?>
-<main id="main-content" class="container py-5">
+<main id="main-content" class="container py-5 provider-management">
     <h1 class="mb-3">Provider Management</h1>
     <?php require __DIR__ . '/../includes/flash.php'; ?>
 
