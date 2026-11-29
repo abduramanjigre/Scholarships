@@ -55,16 +55,13 @@ foreach ($saved_scholarships as $scholarship) {
         $saved_by_child[$profile_id][] = $scholarship;
     }
 }
+
+$pageTitle = 'Parent Dashboard';
+require __DIR__ . '/../includes/header.php';
+require __DIR__ . '/../includes/nav.php';
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Parent Dashboard</title>
-</head>
-<body>
+<main id="main-content" class="container py-5">
 
     <h1>Parent Dashboard</h1>
 
@@ -191,6 +188,6 @@ foreach ($saved_scholarships as $scholarship) {
         <p>You have not added any children yet.</p>
 
     <?php endif; ?>
+    </main>
 
-</body>
-</html>
+<?php require __DIR__ . '/../includes/footer.php'; ?>

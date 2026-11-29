@@ -165,16 +165,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $selected_fields = $submitted_fields;
     }
 }
+$pageTitle = 'Edit Child Profile';
+require __DIR__ . '/../includes/header.php';
+require __DIR__ . '/../includes/nav.php';
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edit Child Profile</title>
-</head>
-<body>
+<main id="main-content" class="container py-5">
 
     <h1>Edit Child Profile</h1>
 
@@ -273,5 +269,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <a href="parent_dashboard.php">Back to Parent Dashboard</a>
     </p>
 
-</body>
-</html>
+    </main>
+
+<?php require __DIR__ . '/../includes/footer.php'; ?>
