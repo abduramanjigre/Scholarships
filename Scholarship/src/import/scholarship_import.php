@@ -2,6 +2,19 @@
 declare(strict_types=1);
 
 namespace ScholarshipImport;
+if (!function_exists(__NAMESPACE__ . '\array_is_list')) {
+    function array_is_list(array $array): bool
+    {
+        $expectedKey = 0;
+        foreach ($array as $key => $value) {
+            if ($key !== $expectedKey) {
+                return false;
+            }
+            $expectedKey++;
+        }
+        return true;
+    }
+}
 
 final class Template
 {
