@@ -102,7 +102,7 @@ if ($dashboardIsAdmin) {
 require __DIR__ . '/nav.php';
 ?>
 
-<main id="main-content" class="container py-4 scholarship-dashboard">
+<main id="main-content" class="container py-4">
     <h1><?= e($pageTitle) ?></h1>
     <p class="text-muted">
         <?php if ($dashboardIsAdmin): ?>
@@ -166,6 +166,7 @@ require __DIR__ . '/nav.php';
             <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
         <?php endif; ?>
     <?php endif; ?>
+    <?php if ($dashboardIsAdmin) require __DIR__ . '/admin_usage_section.php'; ?>
 </main>
 
 <?php require __DIR__ . '/footer.php'; ?>

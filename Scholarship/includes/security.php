@@ -5,6 +5,7 @@
 if (session_status() === PHP_SESSION_NONE) {
     session_start([
         'cookie_httponly' => true,
+        'cookie_secure' => !empty($_SERVER['HTTPS']) && strtolower($_SERVER['HTTPS']) !== 'off',
         'cookie_samesite' => 'Lax',
         'use_strict_mode' => true,
     ]);
@@ -30,12 +31,19 @@ function csrf_field(): string
     return '<input type="hidden" name="csrf_token" value="' . e(csrf_token()) . '">';
 }
 
-function verify_csrf(?string $token): bool
+function verify_csrf(mixed $token): bool
 {
-    if (empty($token) || empty($_SESSION['csrf_token'])) {
+    if (!is_string($token) || $token === '' || empty($_SESSION['csrf_token'])) {
         return false;
     }
     return hash_equals($_SESSION['csrf_token'], $token);
+}
+
+function safe_http_url(string $url): ?string
+{
+    $parts = parse_url($url);
+    return is_array($parts) && !empty($parts['host'])
+        && in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true) ? $url : null;
 }
 
 /**

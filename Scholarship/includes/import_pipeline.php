@@ -10,6 +10,27 @@ use ScholarshipImport\ScholarshipValidator;
 use ScholarshipImport\TermMapper;
 
 const IMPORT_STORAGE = __DIR__ . '/../storage/imports';
+const IMPORT_MAX_ROWS = 5000;
+
+function import_workbook_xml(ZipArchive $zip, string $name, int $maxBytes): ?SimpleXMLElement
+{
+    $entry = $zip->statName($name);
+    if ($entry === false) {
+        return null;
+    }
+    if ($entry['size'] > $maxBytes) {
+        throw new RuntimeException('An Excel workbook component exceeds the import size limit.');
+    }
+    $xml = $zip->getFromName($name, $maxBytes + 1);
+    if ($xml === false || strlen($xml) > $maxBytes) {
+        throw new RuntimeException('Could not read an Excel workbook component.');
+    }
+    $document = simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+    if ($document === false) {
+        throw new RuntimeException('An Excel workbook component contains invalid XML.');
+    }
+    return $document;
+}
 
 /**
  * Namespace of an XLSX element. Excel writes <workbook xmlns="...">, but other tools
@@ -31,10 +52,10 @@ function xlsx_children(SimpleXMLElement $element): SimpleXMLElement
 function import_parse(string $path, string $name): array
 {
     if (strtolower(pathinfo($name, PATHINFO_EXTENSION)) === 'csv') {
-        return FileReader::csv($path, $name);
+        return FileReader::csv($path, $name, IMPORT_MAX_ROWS);
     }
-    if (!class_exists('ZipArchive')) {
-        throw new RuntimeException('Enable the PHP zip extension for XLSX imports.');
+    if (!class_exists('ZipArchive') || !function_exists('simplexml_load_string')) {
+        throw new RuntimeException('Enable the PHP zip and SimpleXML extensions for XLSX imports.');
     }
     $zip = new ZipArchive();
     if ($zip->open($path) !== true) {
@@ -42,21 +63,17 @@ function import_parse(string $path, string $name): array
     }
     try {
         $shared = [];
-        $xml = $zip->getFromName('xl/sharedStrings.xml');
-        if ($xml !== false) {
-            $doc = simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NONET);
-            if ($doc === false) throw new RuntimeException('Invalid Excel shared strings.');
-            foreach (xlsx_children($doc)->si as $si) {
+        $sharedStrings = import_workbook_xml($zip, 'xl/sharedStrings.xml', 8 * 1024 * 1024);
+        if ($sharedStrings !== null) {
+            foreach (xlsx_children($sharedStrings)->si as $si) {
                 $parts = $si->xpath('.//*[local-name()="t"]');
                 $shared[] = implode('', array_map(static fn($t) => (string)$t, $parts ?: []));
             }
         }
-        $workbookXml = $zip->getFromName('xl/workbook.xml');
-        $relationshipsXml = $zip->getFromName('xl/_rels/workbook.xml.rels');
-        $workbook = $workbookXml === false ? false : simplexml_load_string($workbookXml, 'SimpleXMLElement', LIBXML_NONET);
-        $relationships = $relationshipsXml === false ? false : simplexml_load_string($relationshipsXml, 'SimpleXMLElement', LIBXML_NONET);
-        $wb = $workbook === false ? null : xlsx_children($workbook);
-        if ($wb === null || $relationships === false || !isset($wb->sheets) || !isset(xlsx_children($wb->sheets)->sheet[0])) {
+        $workbook = import_workbook_xml($zip, 'xl/workbook.xml', 1024 * 1024);
+        $relationships = import_workbook_xml($zip, 'xl/_rels/workbook.xml.rels', 1024 * 1024);
+        $wb = $workbook === null ? null : xlsx_children($workbook);
+        if ($wb === null || $relationships === null || !isset($wb->sheets) || !isset(xlsx_children($wb->sheets)->sheet[0])) {
             throw new RuntimeException('Excel workbook has no readable worksheet.');
         }
         $firstSheet = xlsx_children($wb->sheets)->sheet[0];
@@ -79,10 +96,8 @@ function import_parse(string $path, string $name): array
                 break;
             }
         }
-        $sheet = $sheetPath !== '' ? $zip->getFromName($sheetPath) : false;
-        if ($sheet === false) throw new RuntimeException('First Excel worksheet not found.');
-        $doc = simplexml_load_string($sheet, 'SimpleXMLElement', LIBXML_NONET);
-        if ($doc === false) throw new RuntimeException('Invalid Excel worksheet.');
+        $doc = $sheetPath !== '' ? import_workbook_xml($zip, $sheetPath, 16 * 1024 * 1024) : null;
+        if ($doc === null) throw new RuntimeException('First Excel worksheet not found.');
 
         $rows = [];
         $sheetNs = xlsx_ns($doc);
@@ -112,7 +127,9 @@ function import_parse(string $path, string $name): array
             }
             if ($cells) {
                 $rowNumber = (int)$row->attributes()['r'] ?: count($rows) + 1;
-                if ($rowNumber > 5000) throw new RuntimeException('Maximum 5000 spreadsheet rows.');
+                if ($rowNumber > IMPORT_MAX_ROWS) {
+                    throw new RuntimeException('Maximum ' . IMPORT_MAX_ROWS . ' worksheet rows, including the header.');
+                }
                 if ($rowNumber <= count($rows)) throw new RuntimeException('Invalid Excel worksheet row order.');
                 $rows = array_pad($rows, $rowNumber - 1, []);
                 $max = max(array_keys($cells));
@@ -169,8 +186,8 @@ function import_stage(array $uploads): array
         return ['batch_ids' => [], 'failures' => $failures];
     }
 
-    // Duplicates are checked against ACTIVE live records (archived URLs may be re-imported).
-    $live = $pdo->query("SELECT scholarship_id, official_url FROM scholarships WHERE status = 'Active'")->fetchAll();
+    // Duplicates (same name + same URL) are checked against ACTIVE live records (archived ones may be re-imported).
+    $live = $pdo->query("SELECT scholarship_id, official_url, scholarship_name FROM scholarships WHERE status = 'Active'")->fetchAll();
     $report = (new ScholarshipValidator($live, import_lookups($pdo)))->validateFiles($parsed);
 
     $pdo->beginTransaction();
@@ -275,10 +292,10 @@ function import_commit(int $id, ?int $nationalThemeId = null): array
         $findProvider = $pdo->prepare('SELECT provider_id FROM providers WHERE provider_name = ? AND provider_type_id = ? ORDER BY provider_id LIMIT 1');
         $insProvider = $pdo->prepare('INSERT INTO providers (provider_name, provider_type_id) VALUES (?, ?)');
         $stateStmt = $pdo->prepare('SELECT state_id FROM states WHERE state_code = ?');
-        $dupStmt = $pdo->prepare('SELECT scholarship_id FROM scholarships WHERE active_url = ?');
+        $dupStmt = $pdo->prepare("SELECT scholarship_id FROM scholarships WHERE active_key = SHA2(CONCAT(?, '|', LOWER(TRIM(?))), 256)");
         $markDup = $pdo->prepare("UPDATE import_staging_rows SET validation_status = 'Duplicate',
             error_message = CONCAT_WS('; ', NULLIF(error_message, ''),
-                CONCAT('Official URL became active before this batch was committed (scholarship #', ?, ').'))
+                CONCAT('Same name and official URL became active before this batch was committed (scholarship #', ?, ').'))
             WHERE staging_row_id = ?");
         $gradeStmt = $pdo->prepare('INSERT IGNORE INTO scholarship_grades (scholarship_id, grade_level_id) SELECT ?, grade_level_id FROM grade_levels WHERE grade_number = ?');
 
@@ -299,7 +316,7 @@ function import_commit(int $id, ?int $nationalThemeId = null): array
             $d['rolling_deadline'] = (int)($d['rolling_deadline'] ?? false);
 
             // Re-check duplicates at commit time.
-            $dupStmt->execute([$d['normalized_url']]);
+            $dupStmt->execute([$d['normalized_url'], (string)$d['scholarship_name']]);
             if ($existing = $dupStmt->fetchColumn()) {
                 $markDup->execute([$existing, $row['staging_row_id']]);
                 $skipped++;
