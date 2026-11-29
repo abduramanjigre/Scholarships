@@ -1,4 +1,4 @@
-﻿# Iteration 9 — Performance Testing and Staging Preparation
+# Iteration 9 — Performance Testing and Staging Preparation
 
 **Project:** Scholarship Management System  
 **Date:** November 28, 2026  
@@ -100,7 +100,7 @@ A separate staging database and configuration must be used when hosting becomes 
 
 ## 4. Remaining Work
 
-- [ ] Run PHP syntax checks across the project.
+- [x] Run PHP syntax checks across the project.
 - [ ] Test performance with a representative dataset.
 - [ ] Prepare a separate staging environment when hosting becomes available.
 - [ ] Verify staging database connectivity.
@@ -120,3 +120,23 @@ The next phase is code validation, deployment preparation, and staging verificat
 
 All 72 PHP files were checked using PHP 8.0.30 CLI. No syntax errors were detected.
 
+
+## 7. Regression Testing
+
+The following six test groups completed successfully:
+
+- `test_rbac.php` — 6 passed, 0 failed.
+- `test_rbac_pages.php` — 12 passed, 0 failed.
+- `test_import.php` — completed successfully.
+- `test_validation_cases.php` — 72 validation checks passed.
+- `test_scholarship_detail.php` — 9 passed.
+- `test_search_logger.php` — 5 passed.
+
+Two database-dependent test groups could not be completed in the isolated Git working copy:
+
+- `test_iteration4_fixes.php`
+- `test_data_quality.php`
+
+Both require `includes/config.php` and a database connection. That configuration was intentionally not copied into this working copy to protect the separate local XAMPP configuration.
+
+These two tests remain pending and should be run later in a properly configured test environment.
