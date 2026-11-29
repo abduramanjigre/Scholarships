@@ -25,9 +25,9 @@ require __DIR__ . '/../includes/header.php';
 require __DIR__ . '/../includes/nav.php';
 require __DIR__ . '/../includes/dev_banner.php';
 ?>
-<main id="main-content" class="container py-5 import-page" style="max-width: 850px">
+<main id="main-content" class="container py-5" style="max-width: 850px">
     <h1>Import Scholarship Files</h1>
-    <p class="text-muted">Upload up to 10 CSV or XLSX files (5 MB maximum each). Rows go to a staging area first;
+    <p class="text-muted">Upload up to 10 CSV or XLSX files (5 MB and 5,000 rows including the header per file). Rows go to a staging area first;
         nothing is added to the live list until you review the validation report and commit.</p>
     <?php foreach ($errors as $error): ?>
         <div class="alert alert-danger" role="alert"><?= e($error) ?></div>

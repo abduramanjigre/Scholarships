@@ -1,10 +1,11 @@
 <?php
 require_once __DIR__ . '/../includes/app.php';
+require_once __DIR__ . '/../includes/search_logger.php';
 
 $stateId = positive_int($_GET['state'] ?? null);
 $gradeId = positive_int($_GET['grade'] ?? null);
 $fieldId = positive_int($_GET['field'] ?? null);
-$keyword = trim($_GET['q'] ?? '');
+$keyword = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
 $sort = $_GET['sort'] ?? 'name';
 
 $states = $pdo->query("SELECT state_id, state_name FROM states WHERE state_code <> 'National' ORDER BY state_name")->fetchAll();
@@ -28,8 +29,9 @@ if ($fieldId) {
     $params[':field_id'] = $fieldId;
 }
 if ($keyword !== '') {
-    $where[] = '(s.scholarship_name LIKE :keyword OR p.provider_name LIKE :keyword OR s.other_eligibility_requirements LIKE :keyword)';
-    $params[':keyword'] = '%' . $keyword . '%';
+    $where[] = '(s.scholarship_name LIKE :name_keyword OR p.provider_name LIKE :provider_keyword OR s.other_eligibility_requirements LIKE :eligibility_keyword)';
+    $pattern = '%' . $keyword . '%';
+    $params += [':name_keyword' => $pattern, ':provider_keyword' => $pattern, ':eligibility_keyword' => $pattern];
 }
 $orderBy = match ($sort) {
     'deadline' => 's.application_deadline IS NULL, s.application_deadline ASC, s.scholarship_name ASC',
@@ -50,12 +52,7 @@ $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 $scholarships = $stmt->fetchAll();
 
-if ($stateId || $gradeId || $fieldId || $keyword !== '') {
-    try {
-        $log = $pdo->prepare('INSERT INTO search_log (user_id, search_terms, state_filter, grade_filter, field_filter) VALUES (NULL, :terms, :state, :grade, :field)');
-        $log->execute([':terms' => $keyword ?: null, ':state' => $stateId ? (string)$stateId : null, ':grade' => $gradeId ? (string)$gradeId : null, ':field' => $fieldId ? (string)$fieldId : null]);
-    } catch (PDOException $ignored) { /* Search results should still work if logging fails. */ }
-}
+log_anonymous_search($pdo, $stateId, $gradeId, $fieldId);
 
 $pageTitle = 'Scholarships';
 require __DIR__ . '/../includes/header.php';
@@ -76,7 +73,7 @@ require __DIR__ . '/../includes/dev_banner.php';
         <div class="mt-3"><a href="scholarships.php">Clear filters</a></div>
     </form>
 
-    <div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h4 mb-0">Results</h2><span class="results-count"><?= count($scholarships) ?> found</span></div>
+    <div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h4 mb-0">Results</h2><span class="text-muted"><?= count($scholarships) ?> found</span></div>
     <?php if (!$scholarships): ?>
         <div class="alert alert-info">No scholarships matched those filters. Try clearing one or more filters.</div>
     <?php else: ?>
@@ -88,7 +85,9 @@ require __DIR__ . '/../includes/dev_banner.php';
                 <div class="row g-2 mb-3"><div class="col-sm-6"><strong>Award:</strong> <?= e(money_value($scholarship['award_min'], $scholarship['award_max'])) ?></div><div class="col-sm-6"><strong>Deadline:</strong> <?= e(deadline_value($scholarship['application_deadline'], $scholarship['rolling_deadline'])) ?></div></div>
                 <?php if ($scholarship['minimum_gpa'] !== null): ?><p class="mb-2"><strong>Minimum GPA:</strong> <?= e(rtrim(rtrim(number_format((float)$scholarship['minimum_gpa'], 2), '0'), '.')) ?></p><?php endif; ?>
                 <?php if (!empty($scholarship['other_eligibility_requirements'])): ?><p class="small text-muted"><?= e($scholarship['other_eligibility_requirements']) ?></p><?php endif; ?>
-                <a class="btn btn-outline-primary" href="<?= e($scholarship['official_url']) ?>" target="_blank" rel="noopener noreferrer">Official Scholarship Page</a>
+                <?php if (($officialUrl = safe_http_url($scholarship['official_url'])) !== null): ?>
+                    <a class="btn btn-outline-primary" href="<?= e($officialUrl) ?>" target="_blank" rel="noopener noreferrer">Official Scholarship Page</a>
+                <?php endif; ?>
             </div></article></div>
         <?php endforeach; ?>
         </div>

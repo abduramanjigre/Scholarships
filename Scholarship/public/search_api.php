@@ -143,7 +143,9 @@ try {
         $sort,
         $page
     );
-    log_anonymous_search($pdo, $stateId, $gradeId, $fieldId);
+    if ($page === 1) {
+        log_anonymous_search($pdo, $stateId, $gradeId, $fieldId);
+    }
 
     echo json_encode(
          $scholarships,

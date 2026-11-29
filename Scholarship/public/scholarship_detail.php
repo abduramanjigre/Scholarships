@@ -95,12 +95,7 @@ require __DIR__ . '/../includes/dev_banner.php';
 <?php else: ?>
 
     <?php
-    $urlParts = parse_url($scholarship['official_url']);
-    $scheme = is_array($urlParts) ? strtolower($urlParts['scheme'] ?? '') : '';
-
-    $safeUrl = in_array($scheme, ['http', 'https'], true)
-        ? $scholarship['official_url']
-        : null;
+    $safeUrl = safe_http_url($scholarship['official_url']);
 
     ?>
 
