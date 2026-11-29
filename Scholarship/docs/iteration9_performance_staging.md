@@ -140,3 +140,14 @@ Two database-dependent test groups could not be completed in the isolated Git wo
 Both require `includes/config.php` and a database connection. That configuration was intentionally not copied into this working copy to protect the separate local XAMPP configuration.
 
 These two tests remain pending and should be run later in a properly configured test environment.
+## Iteration 9 local performance test — 5,000 records
+
+Test environment: Local MariaDB 10.4.32, isolated database `scholarships_team_test`, with 5,000 synthetic scholarship records.
+
+| Query | Execution time |
+|---|---:|
+| Active scholarships sorted by scholarship name, limit 50 | 0.00540510 seconds (5.405 ms) |
+| Active scholarships sorted by application deadline, limit 50 | 0.00074970 seconds (0.750 ms) |
+| Active scholarship keyword search for `%Performance%`, limit 50 | 0.00064950 seconds (0.650 ms) |
+
+Limitations: These are single-run local measurements, not production benchmarks. The synthetic records use NULL application deadlines, one test provider, and one test state. Relationship-filter performance was not established by this dataset. The original `scholarships` database was not used or modified.
