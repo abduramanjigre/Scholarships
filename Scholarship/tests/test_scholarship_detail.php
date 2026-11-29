@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/../includes/security.php';
+
 $source = file_get_contents(__DIR__ . '/../public/scholarship_detail.php');
 
 function check(string $label, bool $passed): void
@@ -48,7 +50,11 @@ check(
 
 check(
     'Official links allow only HTTP and HTTPS',
-    str_contains($source, "['http', 'https']")
+    str_contains($source, 'safe_http_url(')
+        && safe_http_url('https://example.test/scholarship') === 'https://example.test/scholarship'
+        && safe_http_url('http://example.test') === 'http://example.test'
+        && safe_http_url('ftp://example.test') === null
+        && safe_http_url('/scholarship') === null
 );
 
 check(
