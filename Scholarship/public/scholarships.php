@@ -1,6 +1,10 @@
 <?php
 require_once __DIR__ . '/../includes/app.php';
 require_once __DIR__ . '/../includes/search_logger.php';
+require_once __DIR__ . '/../includes/profile_bookmarks.php';
+
+// Students and parents with at least one profile get a Save button on each card.
+$bookmarkProfiles = bookmark_profiles($pdo);
 
 $stateId = positive_int($_GET['state'] ?? null);
 $gradeId = positive_int($_GET['grade'] ?? null);
@@ -73,6 +77,8 @@ require __DIR__ . '/../includes/dev_banner.php';
         <div class="mt-3"><a href="scholarships.php">Clear filters</a></div>
     </form>
 
+    <?php require __DIR__ . '/../includes/bookmark_picker.php'; ?>
+
     <div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h4 mb-0">Results</h2><span class="text-muted"><?= count($scholarships) ?> found</span></div>
     <?php if (!$scholarships): ?>
         <div class="alert alert-info">No scholarships matched those filters. Try clearing one or more filters.</div>
@@ -85,9 +91,14 @@ require __DIR__ . '/../includes/dev_banner.php';
                 <div class="row g-2 mb-3"><div class="col-sm-6"><strong>Award:</strong> <?= e(money_value($scholarship['award_min'], $scholarship['award_max'])) ?></div><div class="col-sm-6"><strong>Deadline:</strong> <?= e(deadline_value($scholarship['application_deadline'], $scholarship['rolling_deadline'])) ?></div></div>
                 <?php if ($scholarship['minimum_gpa'] !== null): ?><p class="mb-2"><strong>Minimum GPA:</strong> <?= e(rtrim(rtrim(number_format((float)$scholarship['minimum_gpa'], 2), '0'), '.')) ?></p><?php endif; ?>
                 <?php if (!empty($scholarship['other_eligibility_requirements'])): ?><p class="small text-muted"><?= e($scholarship['other_eligibility_requirements']) ?></p><?php endif; ?>
+                <div class="d-flex flex-wrap gap-2">
                 <?php if (($officialUrl = safe_http_url($scholarship['official_url'])) !== null): ?>
                     <a class="btn btn-outline-primary" href="<?= e($officialUrl) ?>" target="_blank" rel="noopener noreferrer">Official Scholarship Page</a>
                 <?php endif; ?>
+                <?php if ($bookmarkProfiles): ?>
+                    <button type="button" class="btn btn-primary" data-bookmark-id="<?= (int)$scholarship['scholarship_id'] ?>">Save scholarship</button>
+                <?php endif; ?>
+                </div>
             </div></article></div>
         <?php endforeach; ?>
         </div>

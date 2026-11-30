@@ -88,11 +88,15 @@ function validate_scholarship(PDO $pdo, array $in, ?int $selfId): array
     } else {
         try {
             $d['normalized_url'] = \ScholarshipImport\DuplicateChecker::normalize($d['official_url']);
-            $q = $pdo->prepare('SELECT scholarship_id, scholarship_name FROM scholarships WHERE active_url = ? AND scholarship_id <> ?');
-            $q->execute([$d['normalized_url'], $selfId ?? 0]);
-            if ($other = $q->fetch()) {
-                $err['official_url'] = 'Another active scholarship already uses this URL (#'
-                    . $other['scholarship_id'] . ' ' . $other['scholarship_name'] . ').';
+            // Same duplicate rule as the importer: name + official URL (active_key).
+            if (($d['scholarship_name'] ?? null) !== null) {
+                $q = $pdo->prepare("SELECT scholarship_id, scholarship_name FROM scholarships
+                    WHERE active_key = SHA2(CONCAT(?, '|', LOWER(TRIM(?))), 256) AND scholarship_id <> ?");
+                $q->execute([$d['normalized_url'], $d['scholarship_name'], $selfId ?? 0]);
+                if ($other = $q->fetch()) {
+                    $err['official_url'] = 'Another active scholarship already has this name and URL (#'
+                        . $other['scholarship_id'] . ' ' . $other['scholarship_name'] . ').';
+                }
             }
         } catch (InvalidArgumentException $e) {
             $err['official_url'] = $e->getMessage();
@@ -348,7 +352,7 @@ function scholarship_bulk_action(PDO $pdo, string $action, array $ids, ?int $the
             $params = array_merge([$uid], $ids);
             break;
         case 'restore':
-            // Restoring fails if another ACTIVE record now uses the same URL (uq_active_url).
+            // Restoring fails if another ACTIVE record now has the same name and URL (uq_active_key).
             $sql = "UPDATE scholarships SET status = 'Active', updated_by_user_id = ? WHERE status = 'Archived' AND scholarship_id IN ($in)";
             $params = array_merge([$uid], $ids);
             break;
