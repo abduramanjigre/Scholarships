@@ -211,16 +211,17 @@ CREATE TABLE scholarships (
     FOREIGN KEY (updated_by_user_id)
         REFERENCES users(user_id),
 
-    -- Official URL is unique among ACTIVE records only (spec 6.1),
-    -- so an archived record does not block re-adding the same URL.
-    active_url VARCHAR(500)
-        GENERATED ALWAYS AS (IF(status = 'Active', normalized_url, NULL)) STORED,
+    -- Name + official URL is unique among ACTIVE records only (FP8).
+    -- Several scholarships can share one provider page, and an archived
+    -- record does not block re-adding the same scholarship.
+    active_key CHAR(64)
+        GENERATED ALWAYS AS (IF(status = 'Active', SHA2(CONCAT(normalized_url, '|', LOWER(TRIM(scholarship_name))), 256), NULL)) STORED,
 
     INDEX idx_state (state_id),
     INDEX idx_deadline (application_deadline),
     INDEX idx_status (status),
     INDEX idx_normalized_url (normalized_url),
-    UNIQUE KEY uq_active_url (active_url)
+    UNIQUE KEY uq_active_key (active_key)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 14. SCHOLARSHIP GRADES
@@ -271,22 +272,27 @@ CREATE TABLE scholarship_fields (
         ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 17. SAVED SCHOLARSHIPS
-CREATE TABLE saved_scholarships (
-    saved_id INT AUTO_INCREMENT PRIMARY KEY,
-    user_id INT NOT NULL,
+-- 17. PROFILE SAVED SCHOLARSHIPS
+-- Saves belong to a student profile (a student's own, or a parent's child),
+-- with application tracking. Replaces the old per-user saved_scholarships.
+CREATE TABLE profile_saved_scholarships (
+    profile_saved_id INT AUTO_INCREMENT PRIMARY KEY,
+    profile_id INT NOT NULL,
     scholarship_id INT NOT NULL,
     saved_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    application_status ENUM('Interested', 'In Progress', 'Submitted', 'Awarded', 'Not Awarded')
+        NOT NULL DEFAULT 'Interested',
 
-    FOREIGN KEY (user_id)
-        REFERENCES users(user_id)
+    FOREIGN KEY (profile_id)
+        REFERENCES student_profiles(profile_id)
         ON DELETE CASCADE,
 
     FOREIGN KEY (scholarship_id)
         REFERENCES scholarships(scholarship_id)
         ON DELETE CASCADE,
 
-    UNIQUE KEY uq_saved_scholarship (user_id, scholarship_id)
+    UNIQUE KEY uq_profile_saved_scholarship (profile_id, scholarship_id),
+    INDEX idx_profile_saved_scholarship (scholarship_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 18. IMPORT STAGING ROWS

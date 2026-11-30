@@ -121,7 +121,8 @@ try {
     }
 
     // Mock the result of Hassan's database query, using an actual source URL.
-    $live = [['scholarship_id' => 999, 'official_url' => $c[0]['official_url']]];
+    // Duplicates are matched on name + official URL (FP8), so the mock needs both.
+    $live = [['scholarship_id' => 999, 'official_url' => $c[0]['official_url'], 'scholarship_name' => $c[0]['scholarship_name']]];
     $report = (new ScholarshipValidator($live))->validateFiles($files);
     $byFile = [[], [], []];
     $offset = 0;

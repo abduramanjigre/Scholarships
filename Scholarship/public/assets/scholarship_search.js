@@ -57,6 +57,18 @@
             return $('<a>').attr('href', 'scholarship_detail.php?id=' + encodeURIComponent(item.scholarship_id)).text(item.scholarship_name);
         }
 
+        // Save buttons are handled by profile_bookmarks.js, which only loads
+        // for a signed-in student or parent who has at least one profile.
+        function canSave() {
+            return document.getElementById('bookmark-profile') !== null;
+        }
+
+        function saveButton(item) {
+            return $('<button type="button" class="btn btn-sm btn-outline-primary">')
+                .attr('data-bookmark-id', String(item.scholarship_id))
+                .text('Save scholarship');
+        }
+
         function render(data) {
             content.empty();
             pagination.empty();
@@ -70,7 +82,10 @@
             const table = $('<table class="table search-table">');
             table.append($('<caption class="visually-hidden">').text('Matching scholarships'));
             const heading = $('<tr>');
-            ['Scholarship / Provider', 'State', 'Award', 'Deadline'].forEach(label => heading.append($('<th scope="col">').text(label)));
+            const saving = canSave();
+            const headings = ['Scholarship / Provider', 'State', 'Award', 'Deadline'];
+            if (saving) headings.push('Save');
+            headings.forEach(label => heading.append($('<th scope="col">').text(label)));
             table.append($('<thead>').append(heading));
             const body = $('<tbody>');
             const cards = $('<div class="search-cards">');
@@ -78,6 +93,7 @@
                 const row = $('<tr>');
                 row.append($('<td>').append(detailLink(item), $('<div class="small text-muted">').text(item.provider_name)));
                 [item.state_name, award(item), deadline(item)].forEach(value => row.append($('<td>').text(value)));
+                if (saving) row.append($('<td>').append(saveButton(item)));
                 body.append(row);
                 const card = $('<article class="content-card search-card">');
                 card.append($('<h3 class="h5">').append(detailLink(item)), $('<p class="text-muted">').text(item.provider_name));
@@ -85,7 +101,9 @@
                 [['State', item.state_name], ['Award', award(item)], ['Deadline', deadline(item)]].forEach(([label, value]) => {
                     list.append($('<dt>').text(label), $('<dd>').text(value));
                 });
-                cards.append(card.append(list));
+                card.append(list);
+                if (saving) card.append(saveButton(item));
+                cards.append(card);
             });
             content.append($('<div class="table-responsive search-table-wrap">').append(table.append(body)), cards);
             const pages = $('<ul class="pagination">');
@@ -104,6 +122,8 @@
                 pageButton('Next', data.page + 1, data.page >= data.total_pages, false);
                 pagination.append(pages);
             }
+            // Lets profile_bookmarks.js label each button "Save" or "Remove bookmark".
+            document.dispatchEvent(new Event('scholarship-results-rendered'));
         }
 
         function search(page, updateHistory, focusResults) {

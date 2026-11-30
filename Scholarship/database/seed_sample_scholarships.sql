@@ -842,4 +842,10 @@ LEFT JOIN scholarship_fields existing
 WHERE s.scholarship_name = 'K. Arnold Eklund Scholarship Program'
   AND existing.scholarship_id IS NULL;
 
+-- Match the app's URL normalization (DuplicateChecker::normalize strips the
+-- trailing slash), so duplicate checks recognize these sample records.
+UPDATE scholarships
+SET normalized_url = TRIM(TRAILING '/' FROM normalized_url)
+WHERE normalized_url LIKE '%/';
+
 COMMIT;
