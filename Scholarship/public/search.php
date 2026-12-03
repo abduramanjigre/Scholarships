@@ -63,6 +63,21 @@ require __DIR__ . '/../includes/dev_banner.php';
                     <input class="form-control" type="number" id="min_award" name="min_award" min="0" max="99999999.99" step="0.01" value="<?= e($value('min_award')) ?>">
                 </div>
                 <div class="col-md-4">
+                    <label for="max_award" class="form-label">Maximum award ($)</label>
+                    <input class="form-control" type="number" id="max_award" name="max_award" min="0" max="99999999.99" step="0.01" value="<?= e($value('max_award')) ?>">
+                </div>
+                <div class="col-md-4">
+                    <label for="expired" class="form-label">Past deadlines</label>
+                    <select class="form-select" id="expired" name="expired">
+                        <option value="">Hide expired scholarships</option>
+                        <option value="show" <?= $value('expired') === 'show' ? 'selected' : '' ?>>Show expired scholarships</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="deadline_after" class="form-label">Deadline on or after</label>
+                    <input class="form-control" type="date" id="deadline_after" name="deadline_after" value="<?= e($value('deadline_after')) ?>">
+                </div>
+                <div class="col-md-4">
                     <label for="deadline_before" class="form-label">Deadline on or before</label>
                     <input class="form-control" type="date" id="deadline_before" name="deadline_before" value="<?= e($value('deadline_before')) ?>">
                 </div>
@@ -83,7 +98,7 @@ require __DIR__ . '/../includes/dev_banner.php';
             <div class="col-md-4">
                 <label for="sort" class="form-label">Sort by</label>
                 <select class="form-select" id="sort" name="sort">
-                    <?php foreach (['name' => 'Scholarship name', 'deadline' => 'Soonest deadline', 'award_high' => 'Highest award'] as $sort => $label): ?>
+                    <?php foreach (['deadline' => 'Soonest deadline', 'award_high' => 'Highest award', 'name' => 'Scholarship name'] as $sort => $label): ?>
                     <option value="<?= e($sort) ?>" <?= $value('sort') === $sort ? 'selected' : '' ?>><?= e($label) ?></option>
                     <?php endforeach; ?>
                 </select>

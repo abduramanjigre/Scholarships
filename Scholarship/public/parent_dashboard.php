@@ -61,6 +61,7 @@ require __DIR__ . '/../includes/nav.php';
 ?>
 
 <main id="main-content" class="container py-5">
+<?php require __DIR__ . '/../includes/flash.php'; ?>
 
     <h1>Parent Dashboard</h1>
 

@@ -265,6 +265,13 @@ require __DIR__ . '/../includes/nav.php';
 
     </form>
 
+    <form method="post" action="child_delete.php" class="mt-4"
+          data-confirm="Remove this child profile? Their saved scholarships and application statuses will also be deleted. This cannot be undone.">
+        <?= csrf_field() ?>
+        <input type="hidden" name="profile_id" value="<?= (int) $profile_id ?>">
+        <button type="submit" class="btn btn-outline-danger">Remove Child</button>
+    </form>
+
     <p>
         <a href="parent_dashboard.php">Back to Parent Dashboard</a>
     </p>

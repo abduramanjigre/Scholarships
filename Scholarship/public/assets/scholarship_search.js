@@ -18,7 +18,7 @@
         function restore() {
             const params = new URLSearchParams(window.location.search);
             controls.forEach(control => {
-                control.value = params.get(control.name) || (control.name === 'sort' ? 'name' : '');
+                control.value = params.get(control.name) || (control.name === 'sort' ? 'deadline' : '');
                 if (control.tagName === 'SELECT' && control.selectedIndex < 0) control.selectedIndex = 0;
             });
             const page = Number(params.get('page'));
@@ -50,7 +50,11 @@
             if (Number(item.rolling_deadline) === 1) return 'Rolling';
             if (!item.application_deadline) return 'Not listed';
             const date = new Date(item.application_deadline + 'T00:00:00');
-            return Number.isNaN(date.getTime()) ? item.application_deadline : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            if (Number.isNaN(date.getTime())) return item.application_deadline;
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const label = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            return date < today ? label + ' (passed)' : label;
         }
 
         function detailLink(item) {
@@ -188,7 +192,7 @@
         });
         $(form).on('reset', function (event) {
             event.preventDefault();
-            controls.forEach(control => { control.value = control.name === 'sort' ? 'name' : ''; });
+            controls.forEach(control => { control.value = control.name === 'sort' ? 'deadline' : ''; });
             document.getElementById('additional-filters').open = false;
             search(1, true, false);
         });
