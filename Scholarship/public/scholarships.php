@@ -10,7 +10,8 @@ $stateId = positive_int($_GET['state'] ?? null);
 $gradeId = positive_int($_GET['grade'] ?? null);
 $fieldId = positive_int($_GET['field'] ?? null);
 $keyword = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
-$sort = $_GET['sort'] ?? 'name';
+$sort = $_GET['sort'] ?? 'deadline';
+$showExpired = ($_GET['expired'] ?? '') === 'show';
 
 $states = $pdo->query("SELECT state_id, state_name FROM states WHERE state_code <> 'National' ORDER BY state_name")->fetchAll();
 $grades = $pdo->query('SELECT grade_level_id, grade_number FROM grade_levels ORDER BY grade_number')->fetchAll();
@@ -18,6 +19,10 @@ $fields = $pdo->query('SELECT field_id, field_name FROM fields_of_study ORDER BY
 
 $where = ["s.status = 'Active'"];
 $params = [];
+// Hide scholarships whose deadline has passed unless the visitor asks to see them (FR-SRCH-06).
+if (!$showExpired) {
+    $where[] = '(s.rolling_deadline = 1 OR s.application_deadline IS NULL OR s.application_deadline >= CURRENT_DATE)';
+}
 if ($stateId) {
     $where[] = "(s.state_id = :state_id OR EXISTS (SELECT 1 FROM states ns WHERE ns.state_id = s.state_id AND ns.state_code = 'National'))";
     $params[':state_id'] = $stateId;
@@ -33,14 +38,15 @@ if ($fieldId) {
     $params[':field_id'] = $fieldId;
 }
 if ($keyword !== '') {
-    $where[] = '(s.scholarship_name LIKE :name_keyword OR p.provider_name LIKE :provider_keyword OR s.other_eligibility_requirements LIKE :eligibility_keyword)';
-    $pattern = '%' . $keyword . '%';
-    $params += [':name_keyword' => $pattern, ':provider_keyword' => $pattern, ':eligibility_keyword' => $pattern];
+    $where[] = '(s.scholarship_name LIKE :name_keyword OR p.provider_name LIKE :provider_keyword OR s.other_eligibility_requirements LIKE :eligibility_keyword OR s.notes LIKE :notes_keyword)';
+    $pattern = '%' . addcslashes($keyword, '%_\\') . '%';
+    $params += [':name_keyword' => $pattern, ':provider_keyword' => $pattern, ':eligibility_keyword' => $pattern, ':notes_keyword' => $pattern];
 }
 $orderBy = match ($sort) {
     'deadline' => 's.application_deadline IS NULL, s.application_deadline ASC, s.scholarship_name ASC',
     'award_high' => 'COALESCE(s.award_max, s.award_min, 0) DESC, s.scholarship_name ASC',
-    default => 's.scholarship_name ASC',
+    'name' => 's.scholarship_name ASC',
+    default => 's.application_deadline IS NULL, s.application_deadline ASC, s.scholarship_name ASC',
 };
 
 $sql = 'SELECT s.scholarship_id, s.scholarship_name, s.award_min, s.award_max, s.application_deadline,
@@ -67,14 +73,17 @@ require __DIR__ . '/../includes/dev_banner.php';
 <main id="main-content" class="container py-5">
     <form class="search-panel mb-4" method="get" action="scholarships.php">
         <div class="row g-3 align-items-end">
-            <div class="col-lg-3 col-md-6"><label class="form-label" for="q">Keyword</label><input class="form-control" id="q" name="q" value="<?= e($keyword) ?>" placeholder="Name or provider"></div>
+            <div class="col-lg-3 col-md-6"><label class="form-label" for="q">Keyword</label><input class="form-control" id="q" name="q" value="<?= e($keyword) ?>" placeholder="Name, provider or notes"></div>
             <div class="col-lg-2 col-md-6"><label class="form-label" for="state">State</label><select class="form-select" id="state" name="state"><option value="">Any state</option><?php foreach ($states as $state): ?><option value="<?= (int)$state['state_id'] ?>" <?= $stateId === (int)$state['state_id'] ? 'selected' : '' ?>><?= e($state['state_name']) ?></option><?php endforeach; ?></select></div>
             <div class="col-lg-2 col-md-6"><label class="form-label" for="grade">Grade</label><select class="form-select" id="grade" name="grade"><option value="">Any grade</option><?php foreach ($grades as $grade): ?><option value="<?= (int)$grade['grade_level_id'] ?>" <?= $gradeId === (int)$grade['grade_level_id'] ? 'selected' : '' ?>>Grade <?= (int)$grade['grade_number'] ?></option><?php endforeach; ?></select></div>
             <div class="col-lg-2 col-md-6"><label class="form-label" for="field">Field</label><select class="form-select" id="field" name="field"><option value="">Any field</option><?php foreach ($fields as $field): ?><option value="<?= (int)$field['field_id'] ?>" <?= $fieldId === (int)$field['field_id'] ? 'selected' : '' ?>><?= e($field['field_name']) ?></option><?php endforeach; ?></select></div>
-            <div class="col-lg-2 col-md-6"><label class="form-label" for="sort">Sort</label><select class="form-select" id="sort" name="sort"><option value="name" <?= $sort === 'name' ? 'selected' : '' ?>>Name</option><option value="deadline" <?= $sort === 'deadline' ? 'selected' : '' ?>>Deadline</option><option value="award_high" <?= $sort === 'award_high' ? 'selected' : '' ?>>Highest award</option></select></div>
+            <div class="col-lg-2 col-md-6"><label class="form-label" for="sort">Sort</label><select class="form-select" id="sort" name="sort"><option value="deadline" <?= $sort === 'deadline' ? 'selected' : '' ?>>Soonest deadline</option><option value="name" <?= $sort === 'name' ? 'selected' : '' ?>>Name</option><option value="award_high" <?= $sort === 'award_high' ? 'selected' : '' ?>>Highest award</option></select></div>
             <div class="col-lg-1 col-md-6"><button class="btn btn-primary w-100" type="submit">Search</button></div>
         </div>
-        <div class="mt-3"><a href="scholarships.php">Clear filters</a></div>
+        <div class="mt-3 d-flex flex-wrap gap-3 align-items-center">
+            <div class="form-check mb-0"><input class="form-check-input" type="checkbox" id="expired" name="expired" value="show" <?= $showExpired ? 'checked' : '' ?>><label class="form-check-label" for="expired">Show scholarships whose deadline has passed</label></div>
+            <a href="scholarships.php">Clear filters</a>
+        </div>
     </form>
 
     <?php require __DIR__ . '/../includes/bookmark_picker.php'; ?>

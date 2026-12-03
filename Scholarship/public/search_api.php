@@ -50,52 +50,50 @@ Function optional_yes_no_unknown(string $name): ?string
   }
   return $value;
 }
-function optional_min_award() : ?float
+/**
+ * Read an optional award amount filter (min_award or max_award).
+ */
+function optional_award(string $name): ?float
 {
-
-  $value = $_GET['min_award'] ?? '';
+  $value = $_GET[$name] ?? '';
 
   if ($value === ''){
     return null;
   }
   if (!is_string($value) || !is_numeric($value)){
     http_response_code(400);
-    echo json_encode(['error' => 'min_award must be a non-negative number.']);
+    echo json_encode(['error' => "$name must be a non-negative number."]);
     exit;
   }
   $amount = (float) $value;
 
   if (!is_finite($amount) || $amount < 0 || $amount > 99999999.99){
     http_response_code(400);
-    echo json_encode(['error' => 'min_award is outside the allowed range.']);
+    echo json_encode(['error' => "$name is outside the allowed range."]);
     exit;
   }
   return $amount;
 }
 
-function optional_deadline_before(): ?string
+/**
+ * Read an optional YYYY-MM-DD date filter (deadline_after or deadline_before).
+ */
+function optional_date(string $name): ?string
 {
-  $value = $_GET['deadline_before'] ?? '';
+  $value = $_GET[$name] ?? '';
 
   if ($value === ''){
     return null;
   }
-  if (!is_string($value)) {
-    http_response_code(400);
-    echo json_encode(['error' => 'deadline_before must use YYY-MM-DD.']);
-    exit;
-  }
-  $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+  $date = is_string($value) ? DateTimeImmutable::createFromFormat('!Y-m-d', $value) : false;
 
-  if(!$date || $date->format('Y-m-d') !== $value) {
+  if (!$date || $date->format('Y-m-d') !== $value) {
     http_response_code(400);
-    echo json_encode(['error' => 'deadline_before must be a valid YYY-MMM-DD date.']);
+    echo json_encode(['error' => "$name must be a valid YYYY-MM-DD date."]);
     exit;
   }
   return $value;
-
 }
-
 
 try {
     $stateId = optional_positive_id('state');
@@ -111,9 +109,12 @@ try {
     $renewable = optional_yes_no_unknown('renewable');
     $essay = optional_yes_no_unknown('essay');
     $financialNeed = optional_yes_no_unknown('financial_need');
-    $minAward = optional_min_award();
-    $deadlineBefore = optional_deadline_before();
-    $sort = $_GET['sort'] ?? 'name';
+    $minAward = optional_award('min_award');
+    $maxAward = optional_award('max_award');
+    $deadlineAfter = optional_date('deadline_after');
+    $deadlineBefore = optional_date('deadline_before');
+    $includeExpired = ($_GET['expired'] ?? '') === 'show';
+    $sort = $_GET['sort'] ?? 'deadline';
 
     if (!is_string($sort) || !in_array($sort, ['name', 'deadline', 'award_high'], true)) {
         http_response_code(400);
@@ -141,7 +142,11 @@ try {
         $minAward,
         $deadlineBefore,
         $sort,
-        $page
+        $page,
+        5,
+        $maxAward,
+        $deadlineAfter,
+        $includeExpired
     );
     if ($page === 1) {
         log_anonymous_search($pdo, $stateId, $gradeId, $fieldId);

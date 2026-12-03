@@ -8,6 +8,7 @@ require_once __DIR__ . '/../includes/account_session.php';
 $user = require_account($pdo);
 
 $errors = [];
+$mustChange = user_must_change_password($pdo, (int) $user['user_id']);
 $success = !empty($_SESSION['password_updated']);
 unset($_SESSION['password_updated']);
 
@@ -67,9 +68,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 // Only update if the account is still active and the
                 // password has not changed since it was checked.
+                // Replacing the password also clears a temporary-password flag (FR-SA-03).
                 $update = $pdo->prepare(
                     "UPDATE users
-                     SET password_hash = ?
+                     SET password_hash = ?"
+                     . (password_change_supported($pdo) ? ', must_change_password = 0' : '') . "
                      WHERE user_id = ?
                        AND status = 'Active'
                        AND password_hash = ?"
@@ -106,6 +109,13 @@ require __DIR__ . '/../includes/dev_banner.php';
 
 <main class="container py-5">
     <h1>Change password</h1>
+
+    <?php if ($mustChange && !$success): ?>
+        <div class="alert alert-warning" role="alert">
+            Your password was reset by an administrator. Please choose a new password before continuing.
+            Enter the temporary password you were given as your current password.
+        </div>
+    <?php endif; ?>
 
     <?php if ($success): ?>
         <div class="alert alert-success" role="alert">

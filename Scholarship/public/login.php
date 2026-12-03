@@ -55,6 +55,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['user_id'] = (int) $user['user_id'];
                 $_SESSION['last_activity'] = time();
 
+                log_auth_event($pdo, (int) $user['user_id'], 'login');
+
+                // A temporary password set by a Super-admin must be replaced first (FR-SA-03).
+                if (user_must_change_password($pdo, (int) $user['user_id'])) {
+                    header('Location: change_password.php');
+                    exit;
+                }
+
                 header('Location: ' . match (current_user_role()) {
                     'Super-admin' => 'super_admin_dashboard.php',
                     'Administrator' => 'admin_dashboard.php',

@@ -273,6 +273,16 @@ function scholarship_export_rows(PDOStatement $stmt): Generator
 
 $excel = ($_GET['format'] ?? '') === 'xlsx';
 $filename = 'scholarships_export_' . date('Ymd_His') . ($excel ? '.xlsx' : '.csv');
+
+// Record who exported what (FR-SA-05). A logging failure must not block the download.
+try {
+    admin_log($pdo, 'export', 'scholarships', null, [
+        'format' => $excel ? 'xlsx' : 'csv',
+        'filters' => array_filter($_GET, static fn($value, $key) => $key !== 'format' && is_string($value) && $value !== '', ARRAY_FILTER_USE_BOTH),
+    ]);
+} catch (Throwable $error) {
+    error_log('Export audit failed: ' . $error->getMessage());
+}
 $rows = scholarship_export_rows($stmt);
 
 if ($excel) {

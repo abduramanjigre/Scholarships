@@ -19,19 +19,24 @@ function search_scholarships(
   ?int $categoryId = null,
   ?float $minAward = null,
   ?string $deadlineBefore = null,
-  ?string $sort = 'name',
+  ?string $sort = 'deadline',
   int $page = 1,
-  int $perPage = 5
+  int $perPage = 5,
+  ?float $maxAward = null,
+  ?string $deadlineAfter = null,
+  bool $includeExpired = false
   ): array {
 
-      $where = [
-        "s.status = 'Active'",
-        "(
+      $where = ["s.status = 'Active'"];
+
+    // Expired scholarships are hidden unless the visitor asks to see them (FR-SRCH-06).
+    if (!$includeExpired) {
+        $where[] = "(
             s.rolling_deadline = 1
             OR s.application_deadline IS NULL
             OR s.application_deadline >= CURRENT_DATE
-        )",
-    ];
+        )";
+    }
 
     $params = [];
 
@@ -72,9 +77,15 @@ function search_scholarships(
       $where[] = "(
         s.scholarship_name LIKE :keyword_name
         OR p.provider_name LIKE :keyword_provider
+        OR s.notes LIKE :keyword_notes
+        OR s.other_eligibility_requirements LIKE :keyword_requirements
       )";
-      $params[':keyword_name'] = '%' . $keyword . '%';
-      $params[':keyword_provider'] = '%' . $keyword . '%';
+      // Escape LIKE wildcards so a typed % or _ is matched literally.
+      $like = '%' . addcslashes($keyword, '%_\\') . '%';
+      $params[':keyword_name'] = $like;
+      $params[':keyword_provider'] = $like;
+      $params[':keyword_notes'] = $like;
+      $params[':keyword_requirements'] = $like;
 
     }
     if ($renewable !==null) {
@@ -108,6 +119,14 @@ function search_scholarships(
     if ($minAward !==null){
       $where[] = 'COALESCE(s.award_max, s.award_min) >= :min_award';
       $params[':min_award'] = $minAward;
+    }
+    if ($maxAward !== null){
+      $where[] = 'COALESCE(s.award_min, s.award_max) <= :max_award';
+      $params[':max_award'] = $maxAward;
+    }
+    if ($deadlineAfter !== null){
+      $where[] = 's.application_deadline >= :deadline_after';
+      $params[':deadline_after'] = $deadlineAfter;
     }
     if ($deadlineBefore !== null){
       $where[] = 's.application_deadline <= :deadline_before';

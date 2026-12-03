@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/security.php';
+require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/auth.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -16,6 +18,15 @@ $token = is_string($_POST['csrf_token'] ?? null)
 if (!verify_csrf($token)) {
     http_response_code(403);
     exit('Invalid request.');
+}
+
+$loggedOutUserId = (int) ($_SESSION['user_id'] ?? 0);
+if ($loggedOutUserId > 0) {
+    try {
+        log_auth_event(db(), $loggedOutUserId, 'logout');
+    } catch (Throwable $error) {
+        error_log('Logout audit failed: ' . $error->getMessage());
+    }
 }
 
 $_SESSION = [];
